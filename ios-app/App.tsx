@@ -19,7 +19,9 @@ const WebView = WebViewBase as unknown as ComponentType<any>;
 type WebViewRef = { injectJavaScript: (js: string) => void; reload: () => void };
 
 // La webapp Forma su GitHub Pages: ogni aggiornamento pubblicato arriva qui senza ricompilare.
-const APP_URL = 'https://tonybondreview-commits.github.io/forma/';
+// Su GitHub Pages il nome del repository nell'indirizzo distingue maiuscole e minuscole: proviamo entrambe.
+const CANDIDATI = ['https://tonybondreview-commits.github.io/Forma/', 'https://tonybondreview-commits.github.io/forma/'];
+const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const GIORNI = 14; // quanti giorni sincronizzare da Salute ogni volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
@@ -196,8 +198,9 @@ export default function App() {
   const inCorso = useRef(false);
   const offline = useRef(false);
   const scheme = useColorScheme();
-  const [source, setSource] = useState<any>({ uri: APP_URL });
+  const [source, setSource] = useState<any>(null);
   const [errore, setErrore] = useState(false);
+  const urlOk = useRef(CANDIDATI[0]);
 
   const invia = useCallback((fn: string, payload: any) => {
     web.current?.injectJavaScript(`window.${fn} && window.${fn}(${JSON.stringify(payload)}); true;`);
@@ -226,25 +229,43 @@ export default function App() {
     return () => sub.remove();
   }, [sincronizza]);
 
-  // Senza connessione: apre l'ultima versione salvata, con lo stesso indirizzo (così ritrova i dati)
+  // Senza connessione o sito irraggiungibile: apre l'ultima versione salvata, con lo stesso indirizzo (così ritrova i dati)
   const usaCopiaOffline = useCallback(async () => {
     if (offline.current) return setErrore(true);
     const html = await AsyncStorage.getItem(K_HTML).catch(() => null);
+    const base = (await AsyncStorage.getItem(K_URL).catch(() => null)) || urlOk.current;
     if (html) {
       offline.current = true;
-      setSource({ html, baseUrl: APP_URL });
+      setSource({ html, baseUrl: base });
     } else setErrore(true);
   }, []);
 
-  const salvaCopiaOffline = useCallback(async () => {
-    if (offline.current) return;
-    try {
-      const r = await fetch(APP_URL, { headers: { 'Cache-Control': 'no-cache' } });
-      if (!r.ok) return;
-      const t = await r.text();
-      if (t.includes('<html') && t.includes('formaHealth')) await AsyncStorage.setItem(K_HTML, t);
-    } catch (e) {}
-  }, []);
+  // All'avvio: cerca l'indirizzo che risponde davvero, salva una copia per l'uso offline e lo apre
+  const avvia = useCallback(async () => {
+    offline.current = false;
+    setErrore(false);
+    setSource(null);
+    const salvato = await AsyncStorage.getItem(K_URL).catch(() => null);
+    const lista = salvato ? [salvato, ...CANDIDATI.filter((u) => u !== salvato)] : CANDIDATI;
+    for (const u of lista) {
+      try {
+        const r = await fetch(u, { headers: { 'Cache-Control': 'no-cache' } });
+        if (!r.ok) continue;
+        const t = await r.text();
+        if (!t.includes('formaHealth')) continue;
+        urlOk.current = u;
+        AsyncStorage.setItem(K_URL, u).catch(() => {});
+        AsyncStorage.setItem(K_HTML, t).catch(() => {});
+        setSource({ uri: u });
+        return;
+      } catch (e) {}
+    }
+    usaCopiaOffline();
+  }, [usaCopiaOffline]);
+
+  useEffect(() => {
+    avvia();
+  }, [avvia]);
 
   const onMessage = async (e: WebViewMessageEvent) => {
     const raw = e.nativeEvent.data;
@@ -284,15 +305,11 @@ export default function App() {
     return (
       <View style={styles.center}>
         <StatusBar barStyle="light-content" />
-        <Text style={styles.title}>Nessuna connessione</Text>
-        <Text style={styles.sub}>La prima volta Forma ha bisogno di internet per scaricarsi. Dopo funziona anche offline.</Text>
+        <Text style={styles.title}>Non riesco ad aprire Forma</Text>
+        <Text style={styles.sub}>Controlla la connessione e riprova. Dopo la prima apertura Forma funziona anche senza internet.</Text>
         <TouchableOpacity
           style={styles.btn}
-          onPress={() => {
-            offline.current = false;
-            setSource({ uri: APP_URL });
-            setErrore(false);
-          }}
+          onPress={avvia}
         >
           <Text style={styles.btnTxt}>Riprova</Text>
         </TouchableOpacity>
@@ -300,20 +317,28 @@ export default function App() {
     );
   }
 
+  if (!source) {
+    return (
+      <View style={[styles.center, { backgroundColor: scuro ? '#000' : '#f2f2f4' }]}>
+        <StatusBar barStyle={scuro ? 'light-content' : 'dark-content'} />
+        <ActivityIndicator color="#a6f24a" size="large" />
+      </View>
+    );
+  }
+
   return (
-    <View style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f7' }]}>
+    <View style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f4' }]}>
       <StatusBar barStyle={scuro ? 'light-content' : 'dark-content'} />
       <WebView
         ref={web}
         source={source}
-        style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f7' }]}
+        style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f4' }]}
         originWhitelist={['*']}
         injectedJavaScriptBeforeContentLoaded={'window.FORMA_NATIVE = 2; true;'}
         onMessage={onMessage}
         onLoadEnd={() => {
           pronto.current = true;
           setTimeout(() => sincronizza(false), 600);
-          setTimeout(salvaCopiaOffline, 3000);
         }}
         onError={usaCopiaOffline}
         onHttpError={(ev: any) => {
@@ -322,8 +347,8 @@ export default function App() {
         onContentProcessDidTerminate={() => web.current?.reload()}
         startInLoadingState
         renderLoading={() => (
-          <View style={[styles.center, { backgroundColor: scuro ? '#000' : '#f2f2f7' }]}>
-            <ActivityIndicator color="#30d158" size="large" />
+          <View style={[styles.center, { backgroundColor: scuro ? '#000' : '#f2f2f4' }]}>
+            <ActivityIndicator color="#a6f24a" size="large" />
           </View>
         )}
         allowsBackForwardNavigationGestures={false}
@@ -347,6 +372,6 @@ const styles = StyleSheet.create({
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 32 },
   title: { color: '#fff', fontSize: 24, fontWeight: '800', marginBottom: 8 },
   sub: { color: '#98989f', fontSize: 16, textAlign: 'center', marginBottom: 24 },
-  btn: { backgroundColor: '#30d158', borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
+  btn: { backgroundColor: '#a6f24a', borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
   btnTxt: { color: '#000', fontSize: 17, fontWeight: '700' },
 });

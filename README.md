@@ -1,6 +1,6 @@
 # Forma
 
-Webapp per dieta, allenamento e progressi: https://tonybondreview-commits.github.io/forma/
+Webapp per dieta, allenamento e progressi: https://tonybondreview-commits.github.io/Forma/
 
 ## App iPhone con Salute (`ios-app/`)
 
