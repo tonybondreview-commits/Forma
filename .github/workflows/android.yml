@@ -1,0 +1,48 @@
+name: Compila app Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ios-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+      - name: Prepara il progetto Android
+        working-directory: ios-app
+        run: |
+          npm ci
+          CI=1 npx expo prebuild --platform android --no-install --clean
+      - name: Compila Forma.apk
+        working-directory: ios-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          cp app/build/outputs/apk/release/app-release.apk ../Forma.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forma-apk
+          path: ios-app/Forma.apk
+          retention-days: 30
+      - name: Pubblica Forma.apk nelle Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ultima >/dev/null 2>&1 || gh release create ultima --title "Forma per iPhone e Android" --notes "Forma.ipa: installa con Sideloadly. Forma.apk: apri dal telefono Android e installa." --latest
+          gh release upload ultima ios-app/Forma.apk --clobber

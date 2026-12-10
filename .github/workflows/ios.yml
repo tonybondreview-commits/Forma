@@ -33,5 +33,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete ultima --yes --cleanup-tag || true
-          gh release create ultima ios-app/dist/Forma.ipa --title "Forma per iPhone" --notes "Build automatica del $(date +%d/%m/%Y). Installa con Sideloadly, AltStore o SideStore." --latest
+          gh release view ultima >/dev/null 2>&1 || gh release create ultima --title "Forma per iPhone e Android" --notes "Forma.ipa: installa con Sideloadly. Forma.apk: apri dal telefono Android e installa." --latest
+          gh release upload ultima ios-app/dist/Forma.ipa --clobber

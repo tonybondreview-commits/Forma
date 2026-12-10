@@ -366,9 +366,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.10-5";
+const WEB_VER="2026.12.10-6";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
+const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
+const ANDROID=()=>window.FORMA_OS==="android";
+const SAL=()=>ANDROID()?"Health Connect":"Salute";
 /* Valori dal comando rapido: possono arrivare più numeri su righe diverse */
 function sleepTxt(h){const m=Math.round(h*60);return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")}
 function numHealth(f,v){
@@ -493,7 +496,7 @@ function viewOggi(){
     <div><span style="color:var(--bt)">Sonno</span><b>${r.sonno!=null?sleepTxt(r.sonno):"–"}</b></div>
     <div><span style="color:var(--pt)">Battito</span><b>${r.fc!=null?r.fc:"–"}${r.fc!=null?"<small> bpm</small>":""}</b>${r.fcMedia!=null||r.fcRiposo!=null?`<small>${r.fcMedia!=null?"media "+r.fcMedia:""}${r.fcMedia!=null&&r.fcRiposo!=null?" · ":""}${r.fcRiposo!=null?"riposo "+r.fcRiposo:""}</small>`:""}</div>
   </div>
-  <button class="soft" data-act="import" style="width:100%;margin:0 0 14px">${NATIVE?"Aggiorna da Salute":"Importa dati da Salute"}${r.hAt&&isToday?` · ${new Date(r.hAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`:""}</button>
+  <button class="soft" data-act="import" style="width:100%;margin:0 0 14px">${NATIVE?"Aggiorna da "+SAL():"Importa dati da Salute"}${r.hAt&&isToday?` · ${new Date(r.hAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`:""}</button>
 
   ${checkDue()&&isToday?`<section class="card"><div class="tag" style="color:var(--gt)">Dieta</div><h2 style="margin-top:2px">È il momento del controllo settimanale</h2><p class="sub" style="margin:6px 0 12px">Tre domande e guardo il trend del peso: decidiamo se tenere o cambiare le calorie.</p><button class="btn full" data-act="check">Fai il controllo</button></section>`:""}
 
@@ -717,9 +720,9 @@ function viewImpostazioni(){
       <label class="f">Bicchieri d'acqua<input type="number" inputmode="numeric" value="${st.water}" data-s="water"></label>
       <label class="f">Data di inizio<input type="date" value="${st.startDate}" data-s="startDate"></label>
     </div></section>
-  ${NATIVE?`<section class="card"><h2>Salute</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p><button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}
+  ${NATIVE?`<section class="card"><h2>${SAL()}</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p>${ANDROID()?`<ol class="guide"><li>Huawei Health su Android non scrive in Health Connect: installa <b>Health Sync</b> dal Play Store.</li><li>In Health Sync scegli come origine <b>Huawei Health</b> e come destinazione <b>Health Connect</b>, con passi, calorie, distanza, battito, sonno e peso.</li><li>Torna qui e premi <b>Prova di nuovo</b>: la prima volta Android ti chiede i permessi per Forma.</li></ol>`:""}<button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}
   ${updatesCard()}
-  ${haeCard()}${NATIVE&&HS.err&&!haeBase()?shortcutCard():""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
+  ${ANDROID()&&!haeBase()?"":haeCard()}${NATIVE&&HS.err&&!haeBase()?shortcutCard():""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
     <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
     <ol class="guide">
       <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
@@ -760,6 +763,12 @@ function importText(t){
 const NATIVE=!!(window.FORMA_NATIVE&&window.ReactNativeWebView);
 const HS={t:null,err:null,n:0,passi:0};
 function healthText(){
+  if(ANDROID()){
+    if(!HS.t)return "Non ho ancora ricevuto risposta da Health Connect. Chiudi e riapri Forma.";
+    if(HS.err)return `Health Connect ha risposto: “${esc(HS.err)}”. Controlla che i permessi per Forma siano attivi (Impostazioni › Sicurezza e privacy › Privacy › Health Connect › Autorizzazioni app › Forma) e premi Prova di nuovo.`;
+    if(!HS.passi)return "Collegata, ma Health Connect non ha dati degli ultimi 14 giorni. Serve un'app che ci scriva i dati del Watch Fit 3: Huawei Health da sola non lo fa (vedi sotto).";
+    return `Collegata a Health Connect: ultimo aggiornamento alle ${HS.t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}, ${HS.passi} giorni con i passi.`;
+  }
   if(!HS.t)return "Non ho ancora ricevuto risposta da Salute. Chiudi e riapri Forma.";
   if(HS.err)return `Salute ha risposto con un errore: “${esc(HS.err)}”. Di solito vuol dire che il programma usato per installare l'app ha tolto il permesso di Salute. Nel frattempo puoi usare il comando rapido qui sotto.`;
   if(!HS.passi)return "Collegata, ma Salute non mi ha dato nessun dato negli ultimi 14 giorni. Controlla in Impostazioni iPhone › Salute › Accesso ai dati e dispositivi › Forma che tutto sia attivo, e in Huawei Health che la condivisione con Salute sia accesa.";
@@ -772,11 +781,11 @@ window.formaHealth=function(p){
     if(!n&&haeBase()){if((p.giorni||[]).some(o=>o.errore))toast("Il comando rapido si è fermato: aprilo in Comandi per vedere l'errore");else{toast("Leggo i dati…");setTimeout(()=>syncHAE(true),800)}return}
     if(n){save();cur=todayKey();tab="oggi";render();haptic("success");toast("Aggiornato: "+got.map(f=>({passi:"passi",kcal:"kcal",km:"km",sonno:"sonno",fc:"battito",peso:"peso"})[f]).join(", "))}else toast("Il comando non ha mandato numeri: controlla le variabili");return}
   const prima=!HS.t;HS.t=new Date();
-  if(p.errore){HS.err=String(p.errore);HS.n=0;if(prima&&canShortcut()){autoShortcut()}else if(p.manuale||prima)toast(canShortcut()?"Salute non risponde: uso il comando rapido":"Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
+  if(p.errore){HS.err=String(p.errore);HS.n=0;if(prima&&canShortcut()){autoShortcut()}else if(p.manuale||prima)toast(canShortcut()?"Salute non risponde: uso il comando rapido":SAL()+" non risponde: apri Impostazioni › "+SAL());if(tab==="impostazioni")render();return}
   HS.err=null;HS.n=(p.giorni||[]).length;HS.passi=(p.giorni||[]).filter(g=>g.passi).length;
   let n=0;
   (p.giorni||[]).forEach(o=>{const k=parseDate(o.data);if(!k)return;const r=rec(k,true);
-    ["passi","kcal","km","sonno"].forEach(f=>{const v=num(o[f]);if(v!=null&&r[f]!==v){r[f]=v;n++}});
+    ["passi","kcal","km","sonno","fc","fcMedia","fcRiposo"].forEach(f=>{const v=num(o[f]);if(v!=null&&r[f]!==v){r[f]=v;n++}});r.hAt=Date.now();
     const w=num(o.peso);if(w!=null&&r.peso==null){r.peso=w;n++}});
   if(n)save();
   if(p.manuale)toast(n?"Dati aggiornati da Salute":"Già tutto aggiornato");
@@ -796,7 +805,7 @@ window.formaNative=function(r){
   if(r.t==="shortcut"&&!r.ok)toast(`Non trovo il comando “${S.settings.scName||"Per forma"}”: controlla il nome in Impostazioni`);
 };
 /* Routine: all'apertura fa partire il comando rapido, che legge Salute e torna con i dati */
-function canShortcut(){return NATIVE&&!!window.FORMA_APP}
+function canShortcut(){return NATIVE&&!!window.FORMA_APP&&!ANDROID()}
 function runShortcut(){if(!canShortcut())return false;try{localStorage.setItem("forma-sc",String(Date.now()))}catch(e){}nat({t:"shortcut",name:S.settings.scName||"Per forma"});return true}
 /* Health Auto Export: i dati arrivano a un piccolo servizio su Cloudflare e Forma li legge da lì */
 const HAE_DEPLOY="https://deploy.workers.cloudflare.com/?url=https://github.com/tonybondreview-commits/Forma/tree/main/forma-salute";
@@ -850,10 +859,11 @@ async function checkUpdate(manual){
   const webOld=cmpVer(UPD.web,WEB_VER)>0;
   if(webOld){let k=0;try{k=+sessionStorage.getItem("forma-rl")||0}catch(e){}
     if(manual||Date.now()-k>60000){try{sessionStorage.setItem("forma-rl",String(Date.now()))}catch(e){}toast("Scarico la nuova versione…");setTimeout(reloadApp,600);return}}
-  if(manual)toast(appOld()?`C'è l'app ${UPD.app}: scaricala da Impostazioni › Aggiornamenti`:"Hai già l'ultima versione");
+  if(manual)toast(appOld()?`C'è l'app ${newVer()}: scaricala da Impostazioni › Aggiornamenti`:"Hai già l'ultima versione");
   if(tab==="impostazioni")render();
 }
-function appOld(){return NATIVE&&UPD&&cmpVer(UPD.app,window.FORMA_APP||"1.2.0")>0}
+function appOld(){return NATIVE&&UPD&&cmpVer(ANDROID()?(UPD.android||UPD.app):UPD.app,window.FORMA_APP||"1.2.0")>0}
+function newVer(){return UPD?(ANDROID()?(UPD.android||UPD.app):UPD.app):""}
 function reloadApp(){save();if(NATIVE&&window.FORMA_APP)nat({t:"reload"});else location.replace(location.pathname+"?v="+Date.now())}
 function shortcutCard(){
   const st=S.settings,nm=st.scName||"Per forma";
@@ -875,10 +885,10 @@ function shortcutCard(){
 function updatesCard(){
   const av=NATIVE?(window.FORMA_APP||"1.2 o precedente"):"versione web";
   return `<section class="card"><h2>Aggiornamenti</h2>
-  <div class="item" style="cursor:default"><div style="flex:1"><b>App iPhone</b><div class="sub" style="font-size:14px">${esc(av)}</div></div>${appOld()?`<span class="kchip">Nuova: ${esc(UPD.app)}</span>`:""}</div>
+  <div class="item" style="cursor:default"><div style="flex:1"><b>${ANDROID()?"App Android":"App iPhone"}</b><div class="sub" style="font-size:14px">${esc(av)}</div></div>${appOld()?`<span class="kchip">Nuova: ${esc(newVer())}</span>`:""}</div>
   <div class="item" style="cursor:default"><div style="flex:1"><b>Contenuti</b><div class="sub" style="font-size:14px">${WEB_VER}${UPD&&cmpVer(UPD.web,WEB_VER)<=0?" · aggiornati":""}</div></div></div>
-  <p class="note">Menu, ricette, schermate e correzioni arrivano da soli: premi <b>Aggiorna app</b> o riapri Forma. Solo quando cambia la parte che parla con l'iPhone serve reinstallare l'app con Sideloadly${UPD&&UPD.nota&&appOld()?`: ${esc(UPD.nota)}`:""}.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="upd">Aggiorna app</button>${appOld()?`<button class="soft" data-act="ipa">Scarica l'app ${esc(UPD.app)}</button>`:""}</div></section>`;
+  <p class="note">Menu, ricette, schermate e correzioni arrivano da soli: premi <b>Aggiorna app</b> o riapri Forma. ${ANDROID()?"Solo quando cambia la parte che parla col telefono serve scaricare e installare il nuovo APK":"Solo quando cambia la parte che parla con l'iPhone serve reinstallare l'app con Sideloadly"}${UPD&&UPD.nota&&appOld()?`: ${esc(UPD.nota)}`:""}.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="upd">Aggiorna app</button>${appOld()?`<button class="soft" data-act="ipa">Scarica l'app ${esc(newVer())}</button>`:""}</div></section>`;
 }
 const REMS=[["peso","Pesata","Lunedì, mercoledì e venerdì","07:30"],["acqua","Acqua","Alle 10:30, 15:00 e 18:00",null],["allen","Allenamento","Lunedì, mercoledì e venerdì","18:30"],["check","Controllo settimanale","Il lunedì","09:00"]];
 function remindersCard(){
@@ -1443,7 +1453,7 @@ document.addEventListener("click",async ev=>{
     case "today":cur=todayKey();render();break;
     case "hsync":nat({t:"sync"});toast("Chiedo i dati a Salute…");break;
     case "upd":toast("Controllo gli aggiornamenti…");checkUpdate(true);break;
-    case "ipa":if(NATIVE)nat({t:"open",url:IPA_URL});else window.open(IPA_URL,"_blank");break;
+    case "ipa":{const u=ANDROID()?APK_URL:IPA_URL;if(NATIVE)nat({t:"open",url:u});else window.open(u,"_blank");break}
     case "scauto":S.settings.scAuto=S.settings.scAuto===false;save();render();break;
     case "haedeploy":if(NATIVE&&window.FORMA_APP)nat({t:"open",url:HAE_DEPLOY});else window.open(HAE_DEPLOY,"_blank");break;
     case "haecopy":copyText(haeFull());break;
