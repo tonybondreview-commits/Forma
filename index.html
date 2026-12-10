@@ -145,6 +145,8 @@ details.ex p{margin:8px 0 0;color:var(--mute);font-size:15px}
 .fchip{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:9px 15px;min-height:44px;font-size:16px;font-weight:600}
 .fchip.yes{border-color:var(--g);background:color-mix(in srgb,var(--g) 18%,var(--card))}
 .fchip.no{border-color:var(--warn);color:var(--mute);text-decoration:line-through}
+.fchip .ci{display:inline-block;width:1.1em;margin-right:4px;font-style:normal;text-align:center;text-decoration:none;color:var(--mute)}.fchip.yes .ci{color:var(--gt)}.fchip.no .ci{color:var(--warn)}
+.opt,.fchip{-webkit-tap-highlight-color:transparent;transition:background-color .12s,border-color .12s}
 .sumg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
 .sumg div{background:var(--card);border-radius:16px;padding:12px 14px}.sumg b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.sumg span{font-size:13px;color:var(--mute)}
 .alert{background:color-mix(in srgb,var(--warn) 16%,var(--card));border-left:4px solid var(--warn);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;text-align:left}
@@ -366,7 +368,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.10-6";
+const WEB_VER="2026.12.10-7";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -1187,7 +1189,7 @@ function drawQuiz(){
     acts=`<button class="btn pink" data-q="next">Avanti</button>${nav}`;
   }else if(q.ty){
     const ids=Object.keys(FD).filter(i=>{if(FD[i].t!==q.ty)return false;const p=DA.pref[i];delete DA.pref[i];const ok=allowed(i,DA);if(p)DA.pref[i]=p;return ok});
-    body=`<div class="name" style="font-size:28px">${q.t}</div><div class="desc">${q.s}</div><div class="chips">${ids.map(i=>{const v=DA.pref[i]||0;return `<button class="fchip ${v===1?"yes":v===-1?"no":""}" data-chip="${i}">${v===1?"♥ ":v===-1?"✕ ":""}${esc(dname(i,DA))}</button>`}).join("")}</div>`;
+    body=`<div class="name" style="font-size:28px">${q.t}</div><div class="desc">${q.s}</div><div class="chips">${ids.map(i=>{const v=DA.pref[i]||0;return `<button class="fchip ${v===1?"yes":v===-1?"no":""}" data-chip="${i}"><i class="ci">${v===1?"♥":v===-1?"✕":"+"}</i>${esc(dname(i,DA))}</button>`}).join("")}</div>`;
     acts=`<button class="btn pink" data-q="next">Avanti</button>${nav}`;
   }else if(q.id==="fine"){
     const C=dietCalc(DA),cl=clinical(DA),stop=cl.find(x=>x[0]==="stop");
@@ -1203,12 +1205,18 @@ function drawQuiz(){
     body=`<div class="name" style="font-size:28px">${q.t}</div>${q.s?`<div class="desc">${q.s}</div>`:""}<div class="opts">${opts.map(o=>`<button class="opt ${sel(o[0])?"on":""}" data-opt="${o[0]}"><b>${o[1]}</b>${o[2]?`<span>${o[2]}</span>`:""}</button>`).join("")}</div>`;
     acts=`<button class="btn pink" data-q="next">${q.m&&!(DA[q.id]||[]).length?"Nessuno, avanti":"Avanti"}</button>${nav}`;
   }
-  $("#quiz").innerHTML=`<div class="row sp"><button class="icon" data-q="quit" aria-label="Esci">${IC.x}</button><span class="sub num">${dqi+1} / ${DQ.length}</span></div><div class="prog"><i style="width:${pct}%"></i></div><div class="stage" style="justify-content:flex-start;padding-top:20px;overflow-y:auto">${body}</div><div class="acts">${acts}</div>`;
+  const old=$("#quiz .stage"),keep=old&&old.dataset.q===String(dqi)?old.scrollTop:0;
+  $("#quiz").innerHTML=`<div class="row sp"><button class="icon" data-q="quit" aria-label="Esci">${IC.x}</button><span class="sub num">${dqi+1} / ${DQ.length}</span></div><div class="prog"><i style="width:${pct}%"></i></div><div class="stage" data-q="${dqi}" style="justify-content:flex-start;padding-top:20px;overflow-y:auto;-webkit-overflow-scrolling:touch">${body}</div><div class="acts">${acts}</div>`;
+  if(keep)$("#quiz .stage").scrollTop=keep;
 }
 $("#quiz").addEventListener("click",ev=>{
   const q=DQ[dqi];
-  const o=ev.target.closest("[data-opt]");if(o){const v=o.dataset.opt;if(q.m){const s=new Set(DA[q.id]||[]);s.has(v)?s.delete(v):s.add(v);DA[q.id]=[...s];drawQuiz()}else{DA[q.id]=v;drawQuiz();setTimeout(()=>{if(DQ[dqi]===q){dqi++;drawQuiz()}},180)}return}
-  const c=ev.target.closest("[data-chip]");if(c){const i=c.dataset.chip,v=DA.pref[i]||0;const n=v===0?1:v===1?-1:0;if(n)DA.pref[i]=n;else delete DA.pref[i];drawQuiz();return}
+  const o=ev.target.closest("[data-opt]");if(o){const v=o.dataset.opt;
+    if(q.m){const s=new Set(DA[q.id]||[]);s.has(v)?s.delete(v):s.add(v);DA[q.id]=[...s];o.classList.toggle("on",s.has(v));
+      const nx=$('#quiz [data-q="next"]');if(nx)nx.textContent=s.size?"Avanti":"Nessuno, avanti"}
+    else{DA[q.id]=v;document.querySelectorAll("#quiz [data-opt]").forEach(x=>x.classList.toggle("on",x===o))}
+    haptic("light");return}
+  const c=ev.target.closest("[data-chip]");if(c){const i=c.dataset.chip,v=DA.pref[i]||0;const n=v===0?1:v===1?-1:0;if(n)DA.pref[i]=n;else delete DA.pref[i];c.className="fchip"+(n===1?" yes":n===-1?" no":"");c.querySelector(".ci").textContent=n===1?"♥":n===-1?"✕":"+";haptic("light");return}
   const b=ev.target.closest("[data-q]");if(!b)return;const a=b.dataset.q;
   if(a==="quit")ask("Uscire? Le risposte non verranno salvate.","Esci",closeQuiz);
   else if(a==="quit2")closeQuiz();
