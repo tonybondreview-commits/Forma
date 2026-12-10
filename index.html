@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Forma</title>
 <meta name="claude:search" content="Forma is a personal weight-loss coach app with daily activity rings for steps, meals and water, a guided home workout with set and rest timers, a weekly meal plan with shopping list, and progress charts with streaks and unlockable milestones. Bold iPhone fitness app look on black, with green, orange, blue and pink accents.">
 <style>
@@ -18,10 +21,10 @@
    PICTURE: tre anelli concentrici grandi in apertura, il timer gigante nell'allenamento
    COLOUR+TYPE: nero profondo (bianco di giorno), verde passi, arancio pasti, azzurro acqua, rosa allenamento; SF Pro di sistema
    LAYOUT: colonna unica da telefono, schede raggruppate stile iOS, barra a schede in basso */
-:root{--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--ink:#000;--mute:#6e6e73;--line:#e3e3e8;--g:#28b04a;--o:#f08a00;--b:#0a84ff;--p:#ff2d55;--btxt:#fff;--warn:#d9480f}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#fff;--mute:#98989f;--line:#38383a;--g:#30d158;--o:#ff9f0a;--b:#64d2ff;--p:#ff375f;--btxt:#000;--warn:#ff8a50}}
-:root[data-theme=light]{--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--ink:#000;--mute:#6e6e73;--line:#e3e3e8;--g:#28b04a;--o:#f08a00;--b:#0a84ff;--p:#ff2d55;--btxt:#fff;--warn:#d9480f}
-:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#fff;--mute:#98989f;--line:#38383a;--g:#30d158;--o:#ff9f0a;--b:#64d2ff;--p:#ff375f;--btxt:#000;--warn:#ff8a50}
+:root{--bg:#000;--card:#141517;--card2:#232428;--ink:#fff;--mute:#9a9aa1;--line:#2c2d31;--nav:rgba(14,14,16,.92);--g:#a6f24a;--gt:#a6f24a;--gbg:#1a2410;--o:#ff9f0a;--ot:#ff9f0a;--b:#5ac8fa;--bt:#5ac8fa;--p:#ff375f;--pt:#ff6b86;--btxt:#0b1204;--warn:#ff8a50;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f2f2f4;--card:#fff;--card2:#ebebef;--ink:#0b0c0e;--mute:#62626a;--line:#e1e1e6;--nav:rgba(255,255,255,.92);--g:#93dd2c;--gt:#3b7a0a;--gbg:#e6f6d3;--o:#ff9500;--ot:#b35f00;--b:#32ade6;--bt:#0a6fa8;--p:#ff2d55;--pt:#d3133d;--btxt:#0b1204;--warn:#c4410c;color-scheme:light}}
+:root[data-theme=light]{--bg:#f2f2f4;--card:#fff;--card2:#ebebef;--ink:#0b0c0e;--mute:#62626a;--line:#e1e1e6;--nav:rgba(255,255,255,.92);--g:#93dd2c;--gt:#3b7a0a;--gbg:#e6f6d3;--o:#ff9500;--ot:#b35f00;--b:#32ade6;--bt:#0a6fa8;--p:#ff2d55;--pt:#d3133d;--btxt:#0b1204;--warn:#c4410c;color-scheme:light}
+:root[data-theme=dark]{--bg:#000;--card:#141517;--card2:#232428;--ink:#fff;--mute:#9a9aa1;--line:#2c2d31;--nav:rgba(14,14,16,.92);--g:#a6f24a;--gt:#a6f24a;--gbg:#1a2410;--o:#ff9f0a;--ot:#ff9f0a;--b:#5ac8fa;--bt:#5ac8fa;--p:#ff375f;--pt:#ff6b86;--btxt:#0b1204;--warn:#ff8a50;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow-x:clip}
@@ -42,7 +45,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .btn.pink{background:var(--p);color:#fff}
 .btn.full{width:100%}
 .soft{background:var(--card2);color:var(--ink)}
-.link{background:none;color:var(--b);padding:8px 0;min-height:0;font-weight:600}
+.link{background:none;color:var(--bt);padding:8px 0;min-height:0;font-weight:600}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
 input,textarea{font:inherit;font-size:17px;color:var(--ink);background:var(--card2);border:0;border-radius:12px;padding:12px;width:100%}
 textarea{min-height:96px}
@@ -54,14 +57,14 @@ label.f input{margin-top:6px}
 .on .d{color:var(--mute);text-decoration:line-through}
 .list>div{display:flex;gap:14px;padding:13px 0;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer}
 .list>div:first-child{border-top:0;padding-top:4px}
-.tag{font-size:13px;font-weight:700;color:var(--o)}
+.tag{font-size:13px;font-weight:700;color:var(--ot)}
 .bar{height:8px;border-radius:6px;background:var(--card2);overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:6px;background:var(--g);transition:width .6s}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 4px);z-index:5}
 nav button{flex:1;max-width:120px;background:none;color:var(--mute);padding:4px 0;min-height:50px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:10px}
 nav button svg{width:26px;height:26px}
 nav button.on{color:var(--ink)}
-nav button.on svg{color:var(--g)}
+nav button.on svg{color:var(--gt)}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:15px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:40}
 #toast.show{opacity:1;transform:translateX(-50%)}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30;padding:12px}
@@ -76,7 +79,7 @@ nav button.on svg{color:var(--g)}
 /* Oggi: anelli */
 .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:center}
 .rings{width:100%;aspect-ratio:1;max-width:220px}
-.rings circle{fill:none;stroke-linecap:round;stroke-width:15}
+.rings circle{fill:none;stroke-linecap:round;stroke-width:18}
 .rings .tr{opacity:.2}
 .rings .v{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
 .leg>div{padding:8px 0;border-top:1px solid var(--line)}
@@ -96,7 +99,7 @@ nav button.on svg{color:var(--g)}
 .water button{width:34px;height:42px;min-height:0;padding:0;border-radius:9px 9px 14px 14px;background:var(--card2)}
 .water button.on{background:var(--b)}
 .wo-card{border-left:6px solid var(--p)}
-details.man summary{cursor:pointer;color:var(--b);font-weight:600;list-style:none;padding:4px 0}
+details.man summary{cursor:pointer;color:var(--bt);font-weight:600;list-style:none;padding:4px 0}
 details.man summary::-webkit-details-marker{display:none}
 </style>
 
@@ -118,7 +121,7 @@ details.ex summary{font-weight:600;cursor:pointer}
 details.ex p{margin:8px 0 0;color:var(--mute);font-size:15px}
 .phase{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .phase:first-of-type{border-top:0}
-.phase b{color:var(--p);font-size:15px}
+.phase b{color:var(--pt);font-size:15px}
 .phase.cur b{color:var(--ink)}
 /* modalità guidata */
 #wo,#quiz{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 20px)}
@@ -126,7 +129,7 @@ details.ex p{margin:8px 0 0;color:var(--mute);font-size:15px}
 #wo .prog,#quiz .prog{height:6px;border-radius:4px;background:var(--card2);overflow:hidden;margin:12px 0 0}
 #wo .prog i,#quiz .prog i{display:block;height:100%;background:var(--p);transition:width .4s}
 #wo .stage,#quiz .stage{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;max-width:520px;width:100%;margin:0 auto}
-#wo .lbl,#quiz .lbl{font-size:16px;color:var(--p);font-weight:700}
+#wo .lbl,#quiz .lbl{font-size:16px;color:var(--pt);font-weight:700}
 #wo .name,#quiz .name{font:800 clamp(30px,8vw,42px)/1.08 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance}
 #wo .reps{font-size:clamp(64px,22vw,110px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
 #wo .desc,#quiz .desc{color:var(--mute);font-size:17px;max-width:440px;margin:0 auto}
@@ -159,7 +162,7 @@ details.ex p{margin:8px 0 0;color:var(--mute);font-size:15px}
 .mact{display:flex;gap:18px;margin-top:6px}
 ol.steps li{margin:9px 0;padding-left:2px}
 #mbox{max-height:calc(100vh - 40px);overflow-y:auto}
-.swap{background:none;border:0;color:var(--b);font-size:14px;font-weight:600;padding:4px 0;min-height:0;margin-top:4px}
+.swap{background:none;border:0;color:var(--bt);font-size:14px;font-weight:600;padding:4px 0;min-height:0;margin-top:4px}
 .dietcard .row{flex-wrap:wrap;gap:8px}
 .dietcard{background:linear-gradient(140deg,var(--g),#0f8f6a);color:#fff;border-radius:22px;padding:20px;margin:0 0 14px}
 .dietcard h2{color:#fff}.dietcard p{margin:6px 0 14px;opacity:.95;font-size:15px}
@@ -210,6 +213,45 @@ ol.guide li{margin:7px 0}
 code{background:var(--card2);padding:1px 6px;border-radius:6px;font-size:15px}
 </style>
 
+<style>
+/* Stile B · Notte sportiva (con versione giorno) */
+html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+h1{font:700 34px/1.05 "Space Grotesk",-apple-system,system-ui,sans-serif;letter-spacing:-.02em}
+h2{font-family:"Space Grotesk",-apple-system,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+.card{border-radius:24px}
+.sg,.leg b,.weight .big,.stats b,.streaks b,.stat b,.sumg b,#wo .name,#wo .reps,#quiz .name,.tring .t{font-family:"Space Grotesk",-apple-system,system-ui,sans-serif}
+.kchip{font:700 15px "Space Grotesk",system-ui,sans-serif;color:var(--gt);background:var(--gbg);border-radius:999px;padding:8px 12px;white-space:nowrap}
+.hero{display:flex;gap:16px;align-items:center}
+.rings{width:150px;max-width:150px;flex:none}
+.leg{flex:1}.leg>div{padding:5px 0;border-top:0}
+.leg span{font-size:13px}.leg b{font-size:22px;font-weight:700}
+@media(max-width:340px){.hero{flex-direction:column}}
+.motiv{background:var(--card);color:var(--ink);padding:18px}
+.motiv .lbl{font-size:13px;font-weight:600;color:var(--gt);margin-bottom:6px}
+.motiv q{font:700 20px/1.25 "Space Grotesk",system-ui,sans-serif}
+.motiv p{color:var(--mute);opacity:1}
+.nextm .mtitle{font:700 20px/1.2 "Space Grotesk",system-ui,sans-serif;margin:4px 0 8px}
+.heroacts{display:flex;gap:10px;margin-top:12px}.heroacts button{flex:1;min-height:46px;font-size:15px;padding:10px 8px;white-space:nowrap}
+.ing{border-bottom:1px dashed var(--line)}
+.ing span{color:var(--ink);opacity:.85}
+.wocard{background:var(--p);color:#fff;border-radius:24px;padding:16px 18px;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wocard .s{font-size:13px;color:#ffe3e9}.wocard h2{color:#fff;font-size:19px}
+.play{width:50px;height:50px;min-height:0;border-radius:25px;background:#fff;display:grid;place-items:center;padding:0;flex:none}
+.play svg{width:20px;height:20px}
+nav{background:var(--nav)}
+nav button.on{color:var(--gt)}nav button.on svg{color:var(--gt)}
+.badge.ok i{background:var(--g);color:var(--btxt);border-color:transparent}
+.dietcard{background:var(--card);color:var(--ink)}
+.dietcard h2{color:var(--ink)}.dietcard p{color:var(--mute);opacity:1}
+.dietcard button{background:var(--g);color:var(--btxt)}.dietcard .ghost{background:var(--card2);color:var(--ink)}
+.wo-card{border-left:0}
+.btn.soft{background:var(--card2);color:var(--ink)}
+.days button.on{background:var(--ink);color:var(--bg)}
+.link,.swap{color:var(--gt)}
+.why{border-left:0}.why .sub{color:var(--gt);font-weight:600;font-size:13px}
+.dietcard .row button{flex:1 1 auto;padding:11px 14px;font-size:15px}.dietcard .row button:first-child{flex-basis:100%}
+.top .sub{white-space:nowrap}
+</style>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="wo"></div>
@@ -337,7 +379,7 @@ const TABS=[["oggi","Oggi"],["allena","Allenamento"],["cibo","Cibo"],["progressi
 let tab="oggi",cur=todayKey(),menuDay=wd(todayKey()),ciboSeg="menu";
 function go(t){tab=t;render();window.scrollTo(0,0)}
 function renderNav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" aria-label="${l}">${IC[k]}${l}</button>`).join("")}
-const head=(t,sub)=>`<div class="top"><div>${sub?`<div class="sub">${sub}</div>`:""}<h1>${t}</h1></div><button class="icon" data-act="settings" aria-label="Impostazioni">${IC.gear}</button></div>`;
+const head=(t,sub,extra)=>`<div class="top"><div>${sub?`<div class="sub">${sub}</div>`:""}<h1>${t}</h1></div><div class="row" style="gap:8px">${extra||""}<button class="icon" data-act="settings" aria-label="Impostazioni">${IC.gear}</button></div></div>`;
 
 /* =============== MOTIVAZIONE =============== */
 function motivation(){
@@ -376,16 +418,21 @@ function checkBadges(){
 
 /* =============== OGGI =============== */
 function ringsSVG(p){
-  const R=[[88,"var(--g)",p[0]],[68,"var(--o)",p[1]],[48,"var(--b)",p[2]]];
+  const R=[[86,"var(--g)",p[0]],[64,"var(--o)",p[1]],[42,"var(--b)",p[2]]];
   return `<svg class="rings" viewBox="0 0 200 200" role="img" aria-label="Anelli di oggi">${R.map(([r,c,v])=>`<circle class="tr" cx="100" cy="100" r="${r}" stroke="${c}"/><circle class="v" cx="100" cy="100" r="${r}" stroke="${c}" pathLength="100" stroke-dasharray="${Math.max(0.01,Math.min(100,v))} 100" transform="rotate(-90 100 100)"/>`).join("")}</svg>`;
 }
+function nextMealIdx(k,r){const idx=plannedIdx(k),done=r.pasti||[];const todo=idx.filter(i=>!done[i]);if(!todo.length)return null;if(k!==todayKey())return todo[0];const hr=new Date().getHours(),end=[10,12,15,18,24];const n=todo.find(i=>hr<end[i]);return n==null?todo[todo.length-1]:n}
 function viewOggi(){
   const st=S.settings,r=rec(cur),isToday=cur===todayKey();
   const steps=num(r.passi),meals=plannedIdx(cur).filter(i=>(r.pasti||[])[i]).length,acqua=r.acqua||0;
   const lw=lastWeight(),lost=st.start-lw,pct=Math.max(0,Math.min(100,lost/(st.start-st.target)*100));
   const day=planFor(cur),mo=motivation(),nMeals=plannedIdx(cur).length;
   const ww=weekWorkouts().length,doneToday=r.allen,nt=nextType();
-  return `${head(isToday?"Oggi":cap(longDate(cur)),isToday?cap(longDate(cur)):"Giorno "+(diffDays(st.startDate,cur)+1))}
+  const ni=nextMealIdx(cur,r),mk=ni!=null&&day.mk&&day.mk[ni];
+  const gN=diffDays(st.startDate,cur)+1;
+  const play='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="var(--p)"></path></svg>';
+  const tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--p)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+  return `${head(isToday?"Oggi":cap(longDate(cur)),(isToday?cap(new Date(cur+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"})):"")+(gN>0?`${isToday?" · ":""}giorno ${gN}`:""),lost>0.05?`<span class="kchip">−${fmt(lost)} kg</span>`:"")}
   <div class="row" style="gap:8px;margin:-4px 0 14px">
     <button class="chip" data-act="day" data-n="-1" style="border:0;min-height:36px">${IC.back.replace('viewBox','width="14" height="14" viewBox')} Giorno prima</button>
     ${isToday?"":`<button class="chip" data-act="today" style="border:0;min-height:36px">Torna a oggi</button>`}
@@ -394,35 +441,36 @@ function viewOggi(){
   <section class="card hero">
     ${ringsSVG([steps?steps/st.steps*100:0,meals/nMeals*100,acqua/st.water*100])}
     <div class="leg">
-      <div data-act="stepsq" style="cursor:pointer"><span style="color:var(--g)">Passi ›</span><b>${steps!=null?fmt0(steps):"0"}</b><small> / ${fmt0(st.steps)}</small></div>
-      <div><span style="color:var(--o)">Pasti del piano</span><b>${meals}</b><small> / ${nMeals}</small></div>
-      <div><span style="color:var(--b)">Acqua</span><b>${acqua}</b><small> / ${st.water} bicchieri</small></div>
+      <div data-act="stepsq" style="cursor:pointer"><span style="color:var(--gt)">Passi ›</span><b>${steps!=null?fmt0(steps):"0"}</b><small> /${fmt0(st.steps)}</small></div>
+      <div><span style="color:var(--ot)">Pasti</span><b>${meals}</b><small> /${nMeals}</small></div>
+      <div><span style="color:var(--bt)">Acqua</span><b>${acqua}</b><small> /${st.water} bicchieri</small></div>
     </div>
   </section>
-  <button class="btn full" data-act="import" style="margin:-4px 0 14px">${NATIVE?"Aggiorna da Salute":"Importa dati da Salute"}</button>
+  <button class="soft" data-act="import" style="width:100%;margin:-4px 0 14px">${NATIVE?"Aggiorna da Salute":"Importa dati da Salute"}</button>
 
-  ${checkDue()&&isToday?`<section class="card" style="border-left:6px solid var(--g)"><div class="sub">Dieta</div><h2>È il momento del controllo settimanale</h2><p class="sub" style="margin:6px 0 12px">Tre domande e guardo il trend del peso: decidiamo se tenere o cambiare le calorie.</p><button class="btn full" data-act="check">Fai il controllo</button></section>`:""}<section class="motiv"><q>${mo.phrase}</q>${mo.extra?`<p>${mo.extra}</p>`:""}</section>
+  ${checkDue()&&isToday?`<section class="card"><div class="tag" style="color:var(--gt)">Dieta</div><h2 style="margin-top:2px">È il momento del controllo settimanale</h2><p class="sub" style="margin:6px 0 12px">Tre domande e guardo il trend del peso: decidiamo se tenere o cambiare le calorie.</p><button class="btn full" data-act="check">Fai il controllo</button></section>`:""}
+
+  ${ni!=null?`<section class="card nextm"><div class="row sp"><span class="tag">${MEALS[ni]} · ${isToday?"prossimo":"da fare"}</span>${mk?`<span class="sub" style="font-size:13px">${fmt0(mk.k)} kcal · ${mk.p} g prot.</span>`:""}</div>${mealBody(day,ni,wd(cur),true,true)}<button class="link" data-act="meal" data-i="${ni}" style="width:100%;margin-top:6px">✓ Segna come mangiato</button></section>`
+  :`<section class="card nextm"><span class="tag">Pasti</span><div class="mtitle">Tutti i pasti del giorno sono segnati</div></section>`}
+
+  ${doneToday?`<section class="wocard"><div><div class="s">${ww} di 3 questa settimana</div><h2>Allenamento ${doneToday} fatto</h2></div><span class="play" aria-hidden="true">${tick}</span></section>`
+  :ww>=3?`<section class="wocard"><div><div class="s">3 di 3 questa settimana</div><h2>Obiettivo raggiunto</h2><div class="s" style="margin-top:2px">Oggi basta una camminata di 30 minuti.</div></div><span class="play" aria-hidden="true">${tick}</span></section>`
+  :`<section class="wocard"><div><div class="s">${ww} di 3 questa settimana</div><h2>Allenamento ${nt} · 30 min</h2></div><button class="play" data-act="startwo" aria-label="Inizia l'allenamento ${nt}">${play}</button></section>`}
+
+  <section class="motiv"><div class="lbl">Frase del giorno</div><q>${mo.phrase}</q>${mo.extra?`<p>${mo.extra}</p>`:""}</section>
 
   <section class="card">
     <div class="weight">
       <div><div class="sub">Peso${r.peso!=null?" di questo giorno":" attuale"}</div><div class="big">${fmt(r.peso??lw)}<small> kg</small></div>
-      <div class="sub" style="margin-top:6px">${lost>0?`<b style="color:var(--g)">−${fmt(lost)} kg</b> dall'inizio · `:""}mancano ${fmt(Math.max(0,lw-st.target))} kg</div></div>
+      <div class="sub" style="margin-top:6px">${lost>0?`<b style="color:var(--gt)">−${fmt(lost)} kg</b> dall'inizio · `:""}mancano ${fmt(Math.max(0,lw-st.target))} kg</div></div>
       <label class="f" style="margin:0;text-align:center">Pesati<input type="number" step="0.1" inputmode="decimal" placeholder="kg" value="${r.peso??""}" data-set="peso"></label>
     </div>
     <div class="bar" style="margin-top:14px"><i style="width:${pct}%"></i></div>
     <div class="row sp sub" style="font-size:13px;margin-top:6px"><span>${fmt(st.start)} kg</span><span>${fmt(st.target)} kg</span></div>
   </section>
 
-  <section class="card wo-card">
-    ${doneToday?`<div class="row sp"><div><div class="sub">Allenamento</div><h2>Allenamento ${doneToday} fatto</h2></div><span class="chip" style="color:var(--p)">${ww}/3 settimana</span></div>`
-    :ww>=3?`<div class="sub">Allenamento</div><h2>Obiettivo settimanale raggiunto</h2><p class="sub" style="margin:6px 0 0">Oggi basta una camminata di 30 minuti.</p>`
-    :`<div class="row sp"><div><div class="sub">Allenamento · ${ww}/3 questa settimana</div><h2>Allenamento ${nt} · 30 minuti</h2></div></div>
-      <p class="sub" style="margin:6px 0 12px">${WORK[nt].map(id=>EX[id].n).join(", ")}</p>
-      <button class="btn pink full" data-act="startwo">Inizia</button>`}
-  </section>
-
   <section class="card">
-    <div class="row sp" style="margin-bottom:10px"><h2>Menu di ${day.g.toLowerCase()}</h2><span class="sub">${meals}/${nMeals}</span></div>
+    <div class="row sp" style="margin-bottom:10px"><h2>Tutti i pasti di ${day.g.toLowerCase()}</h2><span class="sub">${meals}/${nMeals}</span></div>
     <div class="list">${day.m.map((d,i)=>!d?"":`<div class="${(r.pasti||[])[i]?"on":""}" data-act="meal" data-i="${i}" role="checkbox" aria-checked="${!!(r.pasti||[])[i]}"><div class="chk"></div><div style="flex:1;min-width:0"><div class="tag">${MEALS[i]}</div><div class="d">${mealBody(day,i,wd(cur),true)}</div></div></div>`).join("")}</div>
   </section>
 
@@ -452,7 +500,7 @@ function viewAllena(){
   const todayDone=rec(todayKey()).allen;
   return `${head("Allenamento",`Settimana ${wk} del programma`)}
   <section class="card">
-    <div class="row sp"><h2>Questa settimana</h2><span class="num" style="font-size:24px;font-weight:800;color:var(--p)">${done.length}<span class="sub" style="font-size:16px"> / 3</span></span></div>
+    <div class="row sp"><h2>Questa settimana</h2><span class="num" style="font-size:24px;font-weight:800;color:var(--pt)">${done.length}<span class="sub" style="font-size:16px"> / 3</span></span></div>
     <div class="week">${dn.map((d,i)=>{const k=addDays(ws,i);return `<div>${d}<i class="${S.days[k]&&S.days[k].allen?"done":plan.includes(i)?"plan":""} ${k===todayKey()?"today":""}"></i></div>`}).join("")}</div>
     <p class="note">Il bordo rosa indica i giorni consigliati: lunedì, mercoledì e venerdì. Va bene anche spostarli.</p>
   </section>
@@ -510,7 +558,7 @@ function drawWO(){
     acts=`<button class="soft" data-wo="add">+15 secondi</button><button class="btn pink" data-wo="next">Salta recupero</button>`;
   }else{
     const ww=weekWorkouts().length;
-    body=`<div class="lbl">Allenamento ${W.t} completato</div><div class="name">Grande lavoro.</div><div class="reps" style="color:var(--p)">${ww}<span style="font-size:.3em;color:var(--mute)"> / 3</span></div><div class="desc">${ww>=3?"Obiettivo della settimana raggiunto. Domani recupero attivo: una bella camminata.":"Allenamenti di questa settimana. Domani riposo o camminata."}</div>`;
+    body=`<div class="lbl">Allenamento ${W.t} completato</div><div class="name">Grande lavoro.</div><div class="reps" style="color:var(--pt)">${ww}<span style="font-size:.3em;color:var(--mute)"> / 3</span></div><div class="desc">${ww>=3?"Obiettivo della settimana raggiunto. Domani recupero attivo: una bella camminata.":"Allenamenti di questa settimana. Domani riposo o camminata."}</div>`;
     acts=`<button class="btn pink" data-wo="close">Chiudi</button>`;
   }
   $("#wo").innerHTML=`<div class="row sp"><button class="icon" data-wo="quit" aria-label="Esci">${IC.x}</button><span class="sub num">${Math.min(W.i+1,W.steps.length)} / ${W.steps.length}</span></div><div class="prog"><i style="width:${pct}%"></i></div><div class="stage">${body}</div><div class="acts">${acts}</div>`;
@@ -565,9 +613,9 @@ function viewProgressi(){
     <p class="sub" style="margin:6px 0 12px">${checkDue()?"È passata una settimana: è il momento di farlo.":"Il prossimo tra "+(7-diffDays((S.checks||[]).length?S.checks[S.checks.length-1].d:S.diet.created,todayKey()))+" giorni. Puoi farlo anche prima."} Obiettivo attuale: ${fmt0(S.diet.calc.kcal)} kcal.</p>
     <button class="btn full" data-act="check">Fai il controllo</button></section>`:""}
   <div class="streaks">
-    <div><b style="color:var(--g)">${streakNow(okSteps)}</b><span>giorni di fila con i passi</span></div>
-    ${S.diet&&S.diet.gentle?`<div><b style="color:var(--o)">${weekWorkouts().length}</b><span>allenamenti questa settimana</span></div>`:`<div><b style="color:var(--o)">${streakNow(okMeals)}</b><span>giorni perfetti a tavola</span></div>`}
-    <div><b style="color:var(--p)">${workouts().length}</b><span>allenamenti in totale</span></div>
+    <div><b style="color:var(--gt)">${streakNow(okSteps)}</b><span>giorni di fila con i passi</span></div>
+    ${S.diet&&S.diet.gentle?`<div><b style="color:var(--ot)">${weekWorkouts().length}</b><span>allenamenti questa settimana</span></div>`:`<div><b style="color:var(--ot)">${streakNow(okMeals)}</b><span>giorni perfetti a tavola</span></div>`}
+    <div><b style="color:var(--pt)">${workouts().length}</b><span>allenamenti in totale</span></div>
   </div>
   <section class="card"><div class="row sp"><h2>Traguardi</h2><span class="sub">${got.length} di ${BADGES.length}</span></div>
     <div class="badges">${BADGES.filter(b=>!(S.diet&&S.diet.gentle&&b.id==="p7")).map(b=>`<div class="badge ${got.includes(b.id)?"ok":""}"><i>${b.l}</i><span>${b.n}</span></div>`).join("")}</div></section>
@@ -597,8 +645,8 @@ function drawWeight(){
   x.strokeStyle=css("--p");x.setLineDash([2,4]);x.beginPath();x.moveTo(L,Y(st.target));x.lineTo(W-R,Y(st.target));x.stroke();
   x.strokeStyle=css("--mute");x.setLineDash([6,5]);x.beginPath();x.moveTo(X(start),Y(st.start));const dT=Math.min(span,(st.start-st.target)/0.1);x.lineTo(X(addDays(start,Math.round(dT))),Y(st.start-dT*0.1));x.stroke();x.setLineDash([]);
   if(!w.length)return;
-  x.strokeStyle=css("--g");x.lineWidth=3;x.lineJoin="round";x.beginPath();w.forEach((p,i)=>{const a=avg7(w,p.k);i?x.lineTo(X(p.k),Y(a)):x.moveTo(X(p.k),Y(a))});x.stroke();
-  x.fillStyle=css("--g");x.globalAlpha=.4;w.forEach(p=>{x.beginPath();x.arc(X(p.k),Y(p.v),3,0,7);x.fill()});x.globalAlpha=1;
+  x.strokeStyle=css("--gt");x.lineWidth=3;x.lineJoin="round";x.beginPath();w.forEach((p,i)=>{const a=avg7(w,p.k);i?x.lineTo(X(p.k),Y(a)):x.moveTo(X(p.k),Y(a))});x.stroke();
+  x.fillStyle=css("--gt");x.globalAlpha=.4;w.forEach(p=>{x.beginPath();x.arc(X(p.k),Y(p.v),3,0,7);x.fill()});x.globalAlpha=1;
 }
 function drawSteps(){
   const s=setupCanvas("cs");if(!s)return;const{x,W,H}=s,goal=S.settings.steps;
@@ -1093,7 +1141,7 @@ function parseText(t){
   return t.replace(/\. Caffè$/,"").split(/\s\+\s|,\s(?![^(]*\))/).map(p=>{const m=p.match(/^(.*?)\s+(\d+(?:[.,]\d+)?\s*(?:g|ml))\b(.*)$/);return m?[cap(m[1]+(m[3]||"")).trim(),m[2]]:[cap(p.trim()),""]});
 }
 function ingRows(rows){return `<div class="ings">${rows.map(([n,q])=>`<div class="ing"><span>${n}</span>${q?`<b>${q}</b>`:""}</div>`).join("")}</div>`}
-function mealBody(day,i,di,withSwap){
+function mealBody(day,i,di,withSwap,hero){
   const t=day.m[i];if(!t)return "";
   const D=!!dietPlan();const nm=D&&day.nm?day.nm[i]:null,it=D&&day.it?day.it[i]:null,rc=D&&day.rc?day.rc[i]:null,no=D&&day.no?day.no[i]:null;
   let rows=it&&it.length?it.map(qtyDisp):parseText(t);
@@ -1101,7 +1149,8 @@ function mealBody(day,i,di,withSwap){
   const title=nm||(rows.length>1?"":t);
   const acts=[];if(rc&&rc.length)acts.push(`<button class="swap" data-act="recipe" data-d="${di}" data-m="${i}">Ricetta${day.mn&&day.mn[i]?` · ${day.mn[i]} min`:""}</button>`);
   if(withSwap&&D&&day.alt&&day.alt[i]&&day.alt[i].length)acts.push(`<button class="swap" data-act="swap" data-d="${di}" data-m="${i}">⇄ Sostituisci</button>`);
-  return `${title?`<div class="mtitle">${title}</div>`:""}${it&&!it.length&&nm?"":(rows.length&&!(title===t)?ingRows(rows):"")}${no?`<div class="note" style="margin-top:6px">${no}</div>`:""}${(!it||!it.length)&&nm&&nm!==t?`<div class="note">${t}</div>`:""}${acts.length?`<div class="mact">${acts.join("")}</div>`:""}`;
+  if(hero)for(let j=0;j<acts.length;j++)acts[j]=acts[j].replace('class="swap" data-act="recipe"','class="btn" data-act="recipe"').replace('class="swap" data-act="swap"','class="soft" data-act="swap"');
+  return `${title?`<div class="mtitle">${title}</div>`:""}${it&&!it.length&&nm?"":(rows.length&&!(title===t)?ingRows(rows):"")}${no?`<div class="note" style="margin-top:6px">${no}</div>`:""}${(!it||!it.length)&&nm&&nm!==t?`<div class="note">${t}</div>`:""}${acts.length?`<div class="${hero?"heroacts":"mact"}">${acts.join("")}</div>`:""}`;
 }
 function recipeModal(di,mi){
   const d=dietPlan()[di];const rows=(d.it[mi]||[]).map(qtyDisp);
