@@ -1,0 +1,24 @@
+name: Comando rapido
+on:
+  push:
+    paths: ['shortcut/**', '.github/workflows/shortcut.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  firma:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crea e firma il comando
+        working-directory: shortcut
+        run: |
+          python3 crea.py
+          shortcuts sign --mode anyone --input "Per forma.shortcut" --output "Per-forma.shortcut"
+          ls -la
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete comando --yes --cleanup-tag || true
+          gh release create comando "shortcut/Per-forma.shortcut" --title "Comando rapido Per forma" --notes "Apri dal Safari dell'iPhone e tocca Aggiungi comando rapido."
