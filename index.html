@@ -1149,7 +1149,13 @@ function applyRemote(snap){
 }catch(e){dbState="errore";updSync()}})();
 
 /* =============== RENDER =============== */
+function upgradeDiet(){
+  if(S.diet&&S.diet.a&&(!S.diet.clin||!S.diet.calc||S.diet.calc.fat==null)){
+    try{S.diet=buildDiet(Object.assign({salute:[],farmaci:[],storia:"ok",diete:"prima",pranzo:"casa",fame:"no",fuori:"raro",alcol:"no",sonno:"medio",budget:"medio",escl:[],pref:{}},S.diet.a));S.spesa={};save()}catch(e){}
+  }
+}
 function render(){
+  upgradeDiet();
   const V={oggi:viewOggi,allena:viewAllena,cibo:viewCibo,progressi:viewProgressi,impostazioni:viewImpostazioni};
   $("#app").innerHTML=V[tab]();renderNav();
   if(tab==="progressi"){drawWeight();drawSteps()}
