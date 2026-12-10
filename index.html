@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -247,6 +247,7 @@ nav button.on{color:var(--gt)}nav button.on svg{color:var(--gt)}
 .wo-card{border-left:0}
 .btn.soft{background:var(--card2);color:var(--ink)}
 .days button.on{background:var(--ink);color:var(--bg)}
+html,body,button,a,input,label,.list>div{touch-action:manipulation}
 .link,.swap{color:var(--gt)}
 .why{border-left:0}.why .sub{color:var(--gt);font-weight:600;font-size:13px}
 .dietcard .row button{flex:1 1 auto;padding:11px 14px;font-size:15px}.dietcard .row button:first-child{flex-basis:100%}
@@ -670,7 +671,7 @@ function viewImpostazioni(){
       <label class="f">Bicchieri d'acqua<input type="number" inputmode="numeric" value="${st.water}" data-s="water"></label>
       <label class="f">Data di inizio<input type="date" value="${st.startDate}" data-s="startDate"></label>
     </div></section>
-  ${NATIVE?`<section class="card"><h2>Salute collegata</h2><p class="sub" style="margin:6px 0 0">Passi, calorie, distanza, sonno e peso arrivano da soli ogni volta che apri Forma. Se mancano: Impostazioni iPhone → Salute → Accesso ai dati e dispositivi → Forma, attiva tutto. In Huawei Health attiva la condivisione con Salute.</p></section>`:""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
+  ${NATIVE?`<section class="card"><h2>Salute</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p><button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}<section class="card" style="${NATIVE&&!HS.err?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
     <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
     <ol class="guide">
       <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
@@ -709,9 +710,18 @@ function importText(t){
 
 /* =============== APP NATIVA (Salute) =============== */
 const NATIVE=!!(window.FORMA_NATIVE&&window.ReactNativeWebView);
+const HS={t:null,err:null,n:0,passi:0};
+function healthText(){
+  if(!HS.t)return "Non ho ancora ricevuto risposta da Salute. Chiudi e riapri Forma.";
+  if(HS.err)return `Salute ha risposto con un errore: “${esc(HS.err)}”. Di solito vuol dire che il programma usato per installare l'app ha tolto il permesso di Salute. Nel frattempo puoi usare il comando rapido qui sotto.`;
+  if(!HS.passi)return "Collegata, ma Salute non mi ha dato nessun dato negli ultimi 14 giorni. Controlla in Impostazioni iPhone › Salute › Accesso ai dati e dispositivi › Forma che tutto sia attivo, e in Huawei Health che la condivisione con Salute sia accesa.";
+  return `Collegata: ultimo aggiornamento alle ${HS.t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}, ${HS.passi} giorni con i passi.`;
+}
 window.formaHealth=function(p){
   if(!p)return;
-  if(p.errore){if(p.manuale)toast("Salute non disponibile: "+p.errore);return}
+  const prima=!HS.t;HS.t=new Date();
+  if(p.errore){HS.err=String(p.errore);HS.n=0;if(p.manuale||prima)toast("Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
+  HS.err=null;HS.n=(p.giorni||[]).length;HS.passi=(p.giorni||[]).filter(g=>g.passi).length;
   let n=0;
   (p.giorni||[]).forEach(o=>{const k=parseDate(o.data);if(!k)return;const r=rec(k,true);
     ["passi","kcal","km","sonno"].forEach(f=>{const v=num(o[f]);if(v!=null&&r[f]!==v){r[f]=v;n++}});
@@ -1285,7 +1295,8 @@ document.addEventListener("click",async ev=>{
     case "back":go("oggi");break;
     case "day":cur=addDays(cur,+b.dataset.n);if(cur>todayKey())cur=todayKey();render();break;
     case "today":cur=todayKey();render();break;
-    case "import":if(NATIVE){nat({t:"sync"});toast("Leggo i dati da Salute…")}else importClipboard();break;
+    case "hsync":nat({t:"sync"});toast("Chiedo i dati a Salute…");break;
+    case "import":if(NATIVE&&HS.err){importClipboard();break}if(NATIVE){nat({t:"sync"});toast("Leggo i dati da Salute…")}else importClipboard();break;
     case "meal":{const x=r();x.pasti=x.pasti||[];x.pasti[+b.dataset.i]=!x.pasti[+b.dataset.i];if(x.pasti[+b.dataset.i])haptic();save();render();break}
     case "water":{const x=r(),n=+b.dataset.n;x.acqua=x.acqua===n?n-1:n;haptic();save();render();break}
     case "startwo":startWorkout();break;
