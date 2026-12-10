@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
-import { ActivityIndicator, AppState, Platform, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { WebView as WebViewBase, type WebViewMessageEvent } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -267,6 +267,30 @@ export default function App() {
     avvia();
   }, [avvia]);
 
+  // Comando rapido: forma://salute?passi=8432&kcal=410&sonno=7.2&peso=91.4&data=2026-12-10
+  // Funziona anche quando l'installazione ha tolto il permesso di Salute.
+  const inAttesa = useRef<any>(null);
+  const daLink = useCallback((url?: string | null) => {
+    if (!url || !url.toLowerCase().startsWith('forma://')) return;
+    const q = url.split('?')[1] || '';
+    const g: any = { data: chiave(new Date()) };
+    for (const kv of q.split('&')) {
+      const [k, v] = kv.split('=');
+      if (!k || v == null) continue;
+      const val = decodeURIComponent(v.replace(/\+/g, ' ')).trim();
+      if (['passi', 'kcal', 'km', 'sonno', 'peso'].includes(k) && val) g[k] = val;
+      if (k === 'data' && /^\d{4}-\d{2}-\d{2}$/.test(val)) g.data = val;
+    }
+    const payload = { giorni: [g], manuale: true, link: true };
+    if (pronto.current) invia('formaHealth', payload);
+    else inAttesa.current = payload;
+  }, [invia]);
+  useEffect(() => {
+    Linking.getInitialURL().then(daLink).catch(() => {});
+    const sub = Linking.addEventListener('url', (ev) => daLink(ev.url));
+    return () => sub.remove();
+  }, [daLink]);
+
   const onMessage = async (e: WebViewMessageEvent) => {
     const raw = e.nativeEvent.data;
     if (raw === 'forma:sync') return sincronizza(true); // versioni precedenti della webapp
@@ -338,6 +362,11 @@ export default function App() {
         onMessage={onMessage}
         onLoadEnd={() => {
           pronto.current = true;
+          if (inAttesa.current) {
+            const p = inAttesa.current;
+            inAttesa.current = null;
+            setTimeout(() => invia('formaHealth', p), 400);
+          }
           setTimeout(() => sincronizza(false), 600);
         }}
         onError={usaCopiaOffline}

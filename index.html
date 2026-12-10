@@ -671,7 +671,16 @@ function viewImpostazioni(){
       <label class="f">Bicchieri d'acqua<input type="number" inputmode="numeric" value="${st.water}" data-s="water"></label>
       <label class="f">Data di inizio<input type="date" value="${st.startDate}" data-s="startDate"></label>
     </div></section>
-  ${NATIVE?`<section class="card"><h2>Salute</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p><button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}<section class="card" style="${NATIVE&&!HS.err?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
+  ${NATIVE?`<section class="card"><h2>Salute</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p><button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}
+  ${NATIVE&&HS.err?`<section class="card"><h2>Passi in automatico con un comando rapido</h2>
+    <p class="sub" style="margin:6px 0 0">Funziona anche senza il permesso di Salute. Due azioni, poi si fa da solo.</p>
+    <ol class="guide">
+      <li>App <b>Comandi</b> → <b>+</b>. Aggiungi <b>Trova campioni di Salute</b>: tipo <i>Passi</i>, filtro <i>Data inizio è oggi</i>, raggruppa per <i>Giorno</i>.</li>
+      <li>Aggiungi <b>Apri URL</b> e scrivi <code>forma://salute?passi=</code>, poi subito dopo inserisci la variabile <i>Campioni di Salute</i>.</li>
+      <li>Rinominalo <b>Forma</b> e provalo: si apre Forma con i passi aggiornati.</li>
+      <li>Per farlo in automatico: <b>Comandi → Automazione → +</b> → <i>Ora del giorno</i>, per esempio 21:00 → <i>Esegui immediatamente</i> → comando <b>Forma</b>.</li>
+    </ol>
+    <p class="note">Puoi aggiungere anche <code>&kcal=</code> con l'energia attiva e <code>&peso=</code> con il peso, nello stesso indirizzo.${HS.link?` Ultimi dati ricevuti alle ${HS.link.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}.`:""}</p></section>`:""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
     <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
     <ol class="guide">
       <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
@@ -719,6 +728,8 @@ function healthText(){
 }
 window.formaHealth=function(p){
   if(!p)return;
+  if(p.link){let n=0;(p.giorni||[]).forEach(o=>{const k=parseDate(o.data)||todayKey();const r=rec(k,true);["passi","kcal","km","sonno","peso"].forEach(f=>{let v=num(o[f]);if(v==null)return;if(f==="sonno"&&v>24)v=v/60;r[f]=f==="passi"||f==="kcal"?Math.round(v):Math.round(v*10)/10;n++})});
+    if(n){save();HS.link=new Date();cur=todayKey();tab="oggi";render();haptic("success");toast("Dati ricevuti dal comando rapido")}else toast("Il comando non ha mandato numeri");return}
   const prima=!HS.t;HS.t=new Date();
   if(p.errore){HS.err=String(p.errore);HS.n=0;if(p.manuale||prima)toast("Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
   HS.err=null;HS.n=(p.giorni||[]).length;HS.passi=(p.giorni||[]).filter(g=>g.passi).length;
