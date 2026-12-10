@@ -18,7 +18,7 @@ const CANDIDATI = ['https://tonybondreview-commits.github.io/Forma/', 'https://t
 const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
-const VERSIONE = '1.3.1'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
+const VERSIONE = '1.3.2'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
 
 // Le notifiche arrivano anche con l'app aperta
 Notifications.setNotificationHandler({
@@ -154,12 +154,20 @@ export default function App() {
   const inAttesa = useRef<any>(null);
   const daLink = useCallback((url?: string | null) => {
     if (!url || !url.toLowerCase().startsWith('forma://')) return;
-    const q = url.split('?')[1] || '';
+    const q = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
     const g: any = { data: chiave(new Date()) };
     for (const kv of q.split('&')) {
-      const [k, v] = kv.split('=');
-      if (!k || v == null) continue;
-      const val = decodeURIComponent(v.replace(/\+/g, ' ')).trim();
+      const i = kv.indexOf('=');
+      if (i < 1) continue;
+      const k = kv.slice(0, i);
+      const v = kv.slice(i + 1);
+      // result = quello che restituisce il comando rapido (per esempio il JSON di Health Export Kit)
+      if (k === 'result' || k === 'kit') {
+        try { g.kit = decodeURIComponent(v); } catch { g.kit = v; }
+        continue;
+      }
+      let val = v;
+      try { val = decodeURIComponent(v.replace(/\+/g, ' ')).trim(); } catch {}
       if (['passi', 'kcal', 'km', 'sonno', 'peso', 'fc'].includes(k) && val) g[k] = val;
       if (k === 'bpm' && val) g.fc = val;
       if (k === 'errore') g.errore = true;
