@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ['ios-app/**', '.github/workflows/ios.yml']
 
+permissions:
+  contents: write
+
 jobs:
   ipa:
     runs-on: macos-latest
@@ -26,3 +29,9 @@ jobs:
           name: Forma-ipa
           path: ios-app/dist/Forma.ipa
           retention-days: 30
+      - name: Pubblica Forma.ipa nelle Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima ios-app/dist/Forma.ipa --title "Forma per iPhone" --notes "Build automatica del $(date +%d/%m/%Y). Installa con Sideloadly, AltStore o SideStore." --latest
