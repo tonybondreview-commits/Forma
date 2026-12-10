@@ -355,7 +355,7 @@ function viewOggi(){
   <section class="card hero">
     ${ringsSVG([steps?steps/st.steps*100:0,meals/5*100,acqua/st.water*100])}
     <div class="leg">
-      <div><span style="color:var(--g)">Passi</span><b>${steps!=null?fmt0(steps):"0"}</b><small> / ${fmt0(st.steps)}</small></div>
+      <div data-act="stepsq" style="cursor:pointer"><span style="color:var(--g)">Passi ›</span><b>${steps!=null?fmt0(steps):"0"}</b><small> / ${fmt0(st.steps)}</small></div>
       <div><span style="color:var(--o)">Pasti del piano</span><b>${meals}</b><small> / 5</small></div>
       <div><span style="color:var(--b)">Acqua</span><b>${acqua}</b><small> / ${st.water} bicchieri</small></div>
     </div>
@@ -579,16 +579,12 @@ function viewImpostazioni(){
   <section class="card"><h2>Collegare il Watch Fit 3</h2>
     <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
     <ol class="guide">
-      <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, e consenti passi, distanza, allenamenti e sonno.</li>
-      <li>Apri <b>Comandi</b> → <b>+</b> e chiamalo <code>Forma</code>.</li>
-      <li><b>Trova campioni di Salute</b>: tipo <i>Passi</i>, data inizio <i>oggi</i>. Poi <b>Calcola statistiche</b> → <i>Somma</i>.</li>
-      <li>Ripeti per <i>Energia attiva</i> e, se vuoi, <i>Analisi del sonno</i>.</li>
-      <li><b>Data corrente</b> → <b>Formatta data</b>, formato personalizzato <code>yyyy-MM-dd</code>.</li>
-      <li><b>Dizionario</b> con le chiavi <code>data</code>, <code>passi</code>, <code>kcal</code>, <code>sonno</code>.</li>
-      <li><b>Copia negli appunti</b> il Dizionario.</li>
-      <li>In Forma premi <b>Importa dati da Salute</b>: tieni premuto nel riquadro e scegli Incolla.</li>
+      <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
+      <li>App <b>Comandi</b> → <b>+</b>. Aggiungi <b>Trova campioni di Salute</b>: tipo <i>Passi</i>, filtro <i>Data inizio è oggi</i>, raggruppa per <i>Giorno</i>.</li>
+      <li>Aggiungi <b>Copia negli appunti</b>. Fine.</li>
+      <li>Esegui il comando, apri Forma e premi <b>Importa dati da Salute</b> → <b>Incolla</b>.</li>
     </ol>
-    <p class="note">Se i passi risultano doppi, nel passaggio 3 aggiungi il filtro <i>Origine è Huawei Health</i>.</p></section>
+    <p class="note">Più semplice ancora: tocca <b>Passi</b> nella schermata Oggi e scrivi il numero.</p></section>
   <section class="card"><h2>Incolla dati o un backup</h2>
     <textarea id="paste" style="margin-top:10px" placeholder='{"data":"2026-12-10","passi":8432,"kcal":410}'></textarea>
     <button class="btn" data-act="pasteimp" style="margin-top:10px">Importa</button></section>
@@ -604,6 +600,7 @@ async function importClipboard(){try{if(!navigator.clipboard||!navigator.clipboa
 const MAP={passi:["passi","steps","step"],kcal:["kcal","kcal_attive","energia","energia_attiva","calorie","active"],peso:["peso","weight"],sonno:["sonno","sleep","ore_sonno"],km:["km","distanza","distance"],vita:["vita","waist"]};
 function pick(o,keys){for(const k of Object.keys(o)){if(keys.includes(k.toLowerCase().trim()))return o[k]}}
 function importText(t){
+  if(t&&!/[{:=]/.test(t)){const n=num(t);if(n!=null&&n>0){const k=todayKey(),r=rec(k,true);r.passi=Math.round(n);save();toast(`Importati ${fmt0(r.passi)} passi`);cur=k;tab="oggi";render();return true}}
   let j;try{j=JSON.parse(t)}catch(e){j={};t.split(/\n|;/).forEach(l=>{const m=l.match(/^\s*"?([\w àèéìòù]+)"?\s*[:=]\s*"?([^"]+)"?\s*,?$/i);if(m)j[m[1].trim()]=m[2].trim()});if(!Object.keys(j).length){toast("Formato non riconosciuto");return false}}
   if(j&&j.days&&j.settings){ask("Il testo è un backup completo. Sostituire i dati attuali?","Ripristina",()=>{S=j;S.settings=Object.assign({},DEF.settings,S.settings||{});S.spesa=S.spesa||{};save();toast("Backup ripristinato");render()});return true}
   const list=Array.isArray(j)?j:(Array.isArray(j.giorni)?j.giorni:[j]);let n=0,last="";
@@ -620,6 +617,7 @@ function closeModal(){$("#modal").classList.remove("show")}
 let askFn=null;
 function ask(msg,ok,fn){askFn=fn;$("#mbox").innerHTML=`<h2>${msg}</h2><div class="row" style="justify-content:flex-end;margin-top:18px"><button class="soft" data-act="close">Annulla</button><button class="btn" data-act="askok">${ok}</button></div>`;$("#modal").classList.add("show")}
 function pasteModal(){$("#mbox").innerHTML=`<h2>Incolla i dati di Salute</h2><p class="sub">Tieni premuto nel riquadro e scegli Incolla.</p><textarea id="mpaste"></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="soft" data-act="close">Annulla</button><button class="btn" data-act="mpasteimp">Importa</button></div>`;$("#modal").classList.add("show");setTimeout(()=>{const e=$("#mpaste");if(e)e.focus()},60)}
+function stepsModal(){const r=rec(cur);$("#mbox").innerHTML=`<h2>Passi di oggi</h2><p class="sub">Copia il numero dall'app Huawei Health o dall'orologio.</p><input id="msteps" type="number" inputmode="numeric" placeholder="es. 8500" value="${r.passi??""}" style="font-size:28px;font-weight:700;text-align:center"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="soft" data-act="close">Annulla</button><button class="btn" data-act="stepssave">Salva</button></div>`;$("#modal").classList.add("show");setTimeout(()=>{const e=$("#msteps");if(e)e.focus()},60)}
 function whyModal(){$("#mbox").innerHTML=`<h2>Perché lo stai facendo?</h2><p class="sub">Per esempio: voglio giocare con mio figlio senza fiatone.</p><textarea id="mwhy" maxlength="200">${esc(S.settings.why||"")}</textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="soft" data-act="close">Annulla</button><button class="btn" data-act="whysave">Salva</button></div>`;$("#modal").classList.add("show")}
 $("#modal").addEventListener("click",ev=>{if(ev.target.id==="modal")closeModal()});
 
@@ -643,6 +641,8 @@ document.addEventListener("click",async ev=>{
     case "spesa":S.spesa[b.dataset.id]=!S.spesa[b.dataset.id];save();render();break;
     case "resetspesa":ask("Togliere tutte le spunte dalla lista della spesa?","Togli spunte",()=>{S.spesa={};save();render()});break;
     case "why":whyModal();break;
+    case "stepsq":stepsModal();break;
+    case "stepssave":{const n=num($("#msteps").value),x=rec(cur,true);if(n==null)delete x.passi;else x.passi=Math.round(n);save();closeModal();render();break}
     case "whysave":S.settings.why=($("#mwhy").value||"").trim().slice(0,200);save();closeModal();render();break;
     case "openday":cur=b.dataset.k;go("oggi");break;
     case "close":closeModal();setTimeout(checkBadges,300);break;
