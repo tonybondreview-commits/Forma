@@ -25,6 +25,7 @@ const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const GIORNI = 14; // quanti giorni sincronizzare da Salute ogni volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
+const VERSIONE = '1.3.0'; // versione dell'app iPhone, mostrata in Impostazioni
 
 const STEPS = 'HKQuantityTypeIdentifierStepCount';
 const ENERGY = 'HKQuantityTypeIdentifierActiveEnergyBurned';
@@ -224,7 +225,10 @@ export default function App() {
   // Sincronizza ogni volta che riapri l'app
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') sincronizza(false);
+      if (s !== 'active') return;
+      sincronizza(false);
+      // La webapp decide se far partire il comando rapido (non lo rifà se è appena tornato da lì)
+      if (pronto.current) setTimeout(() => invia('formaNative', { t: 'foreground' }), 700);
     });
     return () => sub.remove();
   }, [sincronizza]);
@@ -243,6 +247,7 @@ export default function App() {
   // All'avvio: cerca l'indirizzo che risponde davvero, salva una copia per l'uso offline e lo apre
   const avvia = useCallback(async () => {
     offline.current = false;
+    pronto.current = false;
     setErrore(false);
     setSource(null);
     const salvato = await AsyncStorage.getItem(K_URL).catch(() => null);
@@ -256,7 +261,7 @@ export default function App() {
         urlOk.current = u;
         AsyncStorage.setItem(K_URL, u).catch(() => {});
         AsyncStorage.setItem(K_HTML, t).catch(() => {});
-        setSource({ uri: u });
+        setSource({ uri: u + '?v=' + Date.now() }); // sempre l'ultima versione pubblicata
         return;
       } catch (e) {}
     }
@@ -267,7 +272,7 @@ export default function App() {
     avvia();
   }, [avvia]);
 
-  // Comando rapido: forma://salute?passi=8432&kcal=410&sonno=7.2&peso=91.4&data=2026-12-10
+  // Comando rapido: forma://salute?passi=8432&kcal=410&sonno=7.2&fc=72&peso=91.4&data=2026-12-10
   // Funziona anche quando l'installazione ha tolto il permesso di Salute.
   const inAttesa = useRef<any>(null);
   const daLink = useCallback((url?: string | null) => {
@@ -278,7 +283,8 @@ export default function App() {
       const [k, v] = kv.split('=');
       if (!k || v == null) continue;
       const val = decodeURIComponent(v.replace(/\+/g, ' ')).trim();
-      if (['passi', 'kcal', 'km', 'sonno', 'peso'].includes(k) && val) g[k] = val;
+      if (['passi', 'kcal', 'km', 'sonno', 'peso', 'fc'].includes(k) && val) g[k] = val;
+      if (k === 'bpm' && val) g.fc = val;
       if (k === 'data' && /^\d{4}-\d{2}-\d{2}$/.test(val)) g.data = val;
     }
     const payload = { giorni: [g], manuale: true, link: true };
@@ -312,6 +318,20 @@ export default function App() {
         return;
       case 'reminders':
         try { invia('formaNative', { t: 'reminders', ok: await impostaPromemoria(m.rem || {}) }); } catch { invia('formaNative', { t: 'reminders', ok: false }); }
+        return;
+      case 'shortcut': {
+        // Fa partire il comando rapido che legge Salute e torna qui con forma://salute?...
+        const nome = String(m.name || 'Forma');
+        Linking.openURL('shortcuts://run-shortcut?name=' + encodeURIComponent(nome)).catch(() =>
+          invia('formaNative', { t: 'shortcut', ok: false }),
+        );
+        return;
+      }
+      case 'open':
+        if (typeof m.url === 'string' && /^https:\/\//.test(m.url)) Linking.openURL(m.url).catch(() => {});
+        return;
+      case 'reload':
+        avvia();
         return;
       case 'share':
         Share.share({ message: String(m.text || '') }).catch(() => {});
@@ -358,7 +378,7 @@ export default function App() {
         source={source}
         style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f4' }]}
         originWhitelist={['*']}
-        injectedJavaScriptBeforeContentLoaded={'window.FORMA_NATIVE = 2; true;'}
+        injectedJavaScriptBeforeContentLoaded={`window.FORMA_NATIVE = 2; window.FORMA_APP = '${VERSIONE}'; true;`}
         onMessage={onMessage}
         onLoadEnd={() => {
           pronto.current = true;
