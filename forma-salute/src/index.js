@@ -1,5 +1,5 @@
 // Forma · Salute
-// Riceve i dati di Apple Salute da Health Auto Export (POST) e li restituisce a Forma (GET).
+// Riceve i dati di Apple Salute da Health Export Kit o Health Auto Export (POST) e li restituisce a Forma (GET).
 // Ogni persona usa una chiave segreta (?k=...) che decide anche dove sono salvati i dati.
 
 const CORS = {
@@ -16,6 +16,70 @@ async function slot(k) {
 }
 const n = (v) => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" && !isNaN(+v) ? +v : null);
 const day = (d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null);
+
+// Health Export Kit (Lunium): { activity.daily, additional.heart, sleep, meta }
+const secH = (v) => (n(v) == null ? null : n(v) / 3600);
+function primoNum(o, re) {
+  if (!o || typeof o !== "object") return null;
+  for (const [k, v] of Object.entries(o)) if (re.test(k) && n(v) != null) return n(v);
+  return null;
+}
+export function leggiKit(body) {
+  const out = {};
+  const g = (d) => (out[d] ||= {});
+  const nomi = ["health-export-kit"];
+  for (const r of body?.activity?.daily || []) {
+    const d = day(r.date); if (!d) continue;
+    const o = g(d);
+    if (n(r.steps) != null) o.passi = Math.round(n(r.steps));
+    if (n(r.activeEnergyKcal) != null) o.kcal = Math.round(n(r.activeEnergyKcal));
+    if (n(r.distanceKm) != null) o.km = Math.round(n(r.distanceKm) * 10) / 10;
+  }
+  const heart = body?.additional?.heart;
+  for (const r of heart?.daily || []) {
+    const d = day(r.date); if (!d) continue;
+    const v = r.values || r;
+    if (n(v.hrAll) != null) g(d).fcMedia = Math.round(n(v.hrAll));
+    if (n(v.restingHR) != null) g(d).fcRiposo = Math.round(n(v.restingHR));
+  }
+  // Ultimo battito: ultima lettura della serie ogni 5 minuti
+  const hr = heart?.streams?.heartRate;
+  const anchor = day(heart?.streams?.anchor || "");
+  if (anchor && Array.isArray(hr?.samples) && hr.samples.length) {
+    const sch = hr.tupleSchema || ["time", "avg"];
+    const ia = Math.max(1, sch.indexOf("avg"));
+    const last = hr.samples[hr.samples.length - 1];
+    if (n(last?.[ia]) != null) g(anchor).fc = Math.round(n(last[ia]));
+  }
+  for (const d of Object.keys(out)) if (out[d].fc == null && out[d].fcMedia != null) out[d].fc = out[d].fcMedia;
+  // Sonno: conta per il giorno in cui ti svegli
+  const sl = body?.sleep || body?.additional?.sleep;
+  for (const r of sl?.sessions || []) {
+    const d = day(r.end || r.endDate || r.wake || r.date) || day(r.start); if (!d) continue;
+    let h = secH(r.asleepSec);
+    if (h == null && r.stageTotalsSec) {
+      const t = Object.entries(r.stageTotalsSec).filter(([k]) => !/awake|inbed|in_bed/i.test(k)).map(([, v]) => n(v) || 0);
+      if (t.length) h = t.reduce((a, b) => a + b, 0) / 3600;
+    }
+    if (h == null) h = secH(r.durationSec);
+    if (h != null) g(d).sonno = Math.round(((out[d].sonno || 0) + h) * 10) / 10;
+  }
+  for (const r of sl?.daily || []) {
+    const d = day(r.date); if (!d || out[d]?.sonno != null) continue;
+    const v = r.values || r;
+    let h = secH(v.asleepSec) ?? (n(v.asleepMin) != null ? n(v.asleepMin) / 60 : null) ?? n(v.asleepHours);
+    if (h != null) g(d).sonno = Math.round(h * 10) / 10;
+  }
+  // Peso
+  const body_ = body?.additional?.body;
+  for (const r of body_?.daily || []) {
+    const d = day(r.date); if (!d) continue;
+    const kg = primoNum(r.values || r, /weight|bodymass|mass/i);
+    if (kg != null) g(d).peso = Math.round(kg * 10) / 10;
+  }
+  for (const d of Object.keys(out)) if (!Object.keys(out[d]).length) delete out[d];
+  return { giorni: out, nomi };
+}
 
 // Trasforma il JSON di Health Auto Export in { "2026-12-10": { passi, kcal, km, fc, fcRiposo, sonno, peso } }
 export function leggi(body) {
@@ -90,7 +154,8 @@ export default {
     if (req.method === "POST") {
       let body;
       try { body = await req.json(); } catch { return json({ ok: false, errore: "JSON non valido" }, 400); }
-      const { giorni, nomi } = leggi(body);
+      const kit = body?.meta?.app === "Health Export Kit" || (body?.activity && !body?.data);
+      const { giorni, nomi } = kit ? leggiKit(body) : leggi(body);
       for (const [d, v] of Object.entries(giorni)) salvato.giorni[d] = { ...(salvato.giorni[d] || {}), ...v };
       // Tiene solo gli ultimi 60 giorni
       const tieni = Object.keys(salvato.giorni).sort().slice(-60);

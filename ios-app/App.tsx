@@ -25,7 +25,7 @@ const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const GIORNI = 14; // quanti giorni sincronizzare da Salute ogni volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
-const VERSIONE = '1.3.0'; // versione dell'app iPhone, mostrata in Impostazioni
+const VERSIONE = '1.3.1'; // versione dell'app iPhone, mostrata in Impostazioni
 
 const STEPS = 'HKQuantityTypeIdentifierStepCount';
 const ENERGY = 'HKQuantityTypeIdentifierActiveEnergyBurned';
@@ -285,6 +285,7 @@ export default function App() {
       const val = decodeURIComponent(v.replace(/\+/g, ' ')).trim();
       if (['passi', 'kcal', 'km', 'sonno', 'peso', 'fc'].includes(k) && val) g[k] = val;
       if (k === 'bpm' && val) g.fc = val;
+      if (k === 'errore') g.errore = true;
       if (k === 'data' && /^\d{4}-\d{2}-\d{2}$/.test(val)) g.data = val;
     }
     const payload = { giorni: [g], manuale: true, link: true };
@@ -322,7 +323,12 @@ export default function App() {
       case 'shortcut': {
         // Fa partire il comando rapido che legge Salute e torna qui con forma://salute?...
         const nome = String(m.name || 'Forma');
-        Linking.openURL('shortcuts://run-shortcut?name=' + encodeURIComponent(nome)).catch(() =>
+        // x-success: finito il comando, Comandi riapre Forma che legge i dati appena inviati
+        const torna = encodeURIComponent('forma://salute');
+        Linking.openURL(
+          'shortcuts://x-callback-url/run-shortcut?name=' + encodeURIComponent(nome) +
+            '&x-success=' + torna + '&x-cancel=' + torna + '&x-error=' + encodeURIComponent('forma://salute?errore=1'),
+        ).catch(() =>
           invia('formaNative', { t: 'shortcut', ok: false }),
         );
         return;

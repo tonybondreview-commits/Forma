@@ -366,7 +366,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.10-4";
+const WEB_VER="2026.12.10-5";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 /* Valori dal comando rapido: possono arrivare più numeri su righe diverse */
@@ -491,7 +491,7 @@ function viewOggi(){
   <div class="htiles">
     <div><span style="color:var(--ot)">Kcal attive</span><b>${r.kcal!=null?fmt0(r.kcal):"–"}</b></div>
     <div><span style="color:var(--bt)">Sonno</span><b>${r.sonno!=null?sleepTxt(r.sonno):"–"}</b></div>
-    <div><span style="color:var(--pt)">Battito</span><b>${r.fc!=null?r.fc:"–"}</b>${r.fc!=null?"<small> bpm</small>":""}</div>
+    <div><span style="color:var(--pt)">Battito</span><b>${r.fc!=null?r.fc:"–"}${r.fc!=null?"<small> bpm</small>":""}</b>${r.fcMedia!=null||r.fcRiposo!=null?`<small>${r.fcMedia!=null?"media "+r.fcMedia:""}${r.fcMedia!=null&&r.fcRiposo!=null?" · ":""}${r.fcRiposo!=null?"riposo "+r.fcRiposo:""}</small>`:""}</div>
   </div>
   <button class="soft" data-act="import" style="width:100%;margin:0 0 14px">${NATIVE?"Aggiorna da Salute":"Importa dati da Salute"}${r.hAt&&isToday?` · ${new Date(r.hAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`:""}</button>
 
@@ -769,9 +769,10 @@ window.formaHealth=function(p){
   if(!p)return;
   if(p.link){let n=0,got=[];(p.giorni||[]).forEach(o=>{const k=parseDate(o.data)||todayKey();const r=rec(k,true);["passi","kcal","km","sonno","fc","peso"].forEach(f=>{const v=numHealth(f,o[f]);if(v==null||(f==="fc"&&(v<30||v>220)))return;r[f]=v;n++;got.push(f)});if(n)r.hAt=Date.now()});
     HS.link=new Date();try{localStorage.setItem("forma-sc",String(Date.now()))}catch(e){}
+    if(!n&&haeBase()){if((p.giorni||[]).some(o=>o.errore))toast("Il comando rapido si è fermato: aprilo in Comandi per vedere l'errore");else{toast("Leggo i dati…");setTimeout(()=>syncHAE(true),800)}return}
     if(n){save();cur=todayKey();tab="oggi";render();haptic("success");toast("Aggiornato: "+got.map(f=>({passi:"passi",kcal:"kcal",km:"km",sonno:"sonno",fc:"battito",peso:"peso"})[f]).join(", "))}else toast("Il comando non ha mandato numeri: controlla le variabili");return}
   const prima=!HS.t;HS.t=new Date();
-  if(p.errore){HS.err=String(p.errore);HS.n=0;if(prima&&haeBase()){}else if(prima&&canShortcut()){autoShortcut()}else if(p.manuale||prima)toast(canShortcut()?"Salute non risponde: uso il comando rapido":"Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
+  if(p.errore){HS.err=String(p.errore);HS.n=0;if(prima&&canShortcut()){autoShortcut()}else if(p.manuale||prima)toast(canShortcut()?"Salute non risponde: uso il comando rapido":"Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
   HS.err=null;HS.n=(p.giorni||[]).length;HS.passi=(p.giorni||[]).filter(g=>g.passi).length;
   let n=0;
   (p.giorni||[]).forEach(o=>{const k=parseDate(o.data);if(!k)return;const r=rec(k,true);
@@ -791,7 +792,7 @@ window.formaNative=function(r){
   if(!r)return;
   if(r.t==="reminders")toast(r.ok?"Promemoria aggiornati":"Notifiche non consentite: attivale in Impostazioni iPhone → Forma");
   if(r.t==="weight"&&r.ok)toast("Peso salvato anche in Salute");
-  if(r.t==="foreground"){if(haeBase())syncHAE(false);else autoShortcut();checkUpdate(false)}
+  if(r.t==="foreground"){if(haeBase())syncHAE(false);autoShortcut();checkUpdate(false)}
   if(r.t==="shortcut"&&!r.ok)toast(`Non trovo il comando “${S.settings.scName||"Per forma"}”: controlla il nome in Impostazioni`);
 };
 /* Routine: all'apertura fa partire il comando rapido, che legge Salute e torna con i dati */
@@ -808,12 +809,12 @@ async function syncHAE(manual){
   try{const r=await fetch(u+"&t="+Date.now(),{cache:"no-store"});const j=await r.json();if(!j.ok)throw new Error(j.errore||"risposta non valida");
     HAE.err=null;HAE.at=j.at?new Date(j.at):null;HAE.nomi=j.nomi||[];
     const g=j.giorni||{};const days=Object.keys(g).sort().slice(-14);
-    if(!days.length){if(manual)toast(j.at?"Arrivati dati, ma senza passi, calorie, sonno o battito":"Ancora nessun dato: avvia la sincronizzazione in Health Auto Export");return true}
+    if(!days.length){if(manual)toast(j.at?"Arrivati dati, ma senza passi, calorie, sonno o battito":"Ancora nessun dato: esegui il comando rapido");return true}
     const got=new Set();
-    days.forEach(d=>{const o=g[d],r=rec(d,true);["passi","kcal","km","sonno","fc"].forEach(f=>{if(o[f]!=null){r[f]=o[f];got.add(f)}});
+    days.forEach(d=>{const o=g[d],r=rec(d,true);["passi","kcal","km","sonno","fc","fcMedia","fcRiposo"].forEach(f=>{if(o[f]!=null){r[f]=o[f];got.add(f)}});
       if(o.peso!=null&&r.peso==null){r.peso=o.peso;got.add("peso")}if(HAE.at)r.hAt=HAE.at.getTime()});
     save();render();
-    if(manual){haptic("success");toast("Aggiornato da Health Auto Export"+(HAE.at?" (dati delle "+HAE.at.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+")":""))}
+    if(manual){haptic("success");toast("Dati di Salute aggiornati"+(HAE.at?" (dati delle "+HAE.at.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+")":""))}
     return true;
   }catch(e){HAE.err=String(e.message||e);if(manual)toast("Non riesco a leggere i dati: controlla l'indirizzo in Impostazioni");return false}
   finally{HAE.busy=false}
@@ -822,20 +823,20 @@ function copyText(t){const ok=()=>{haptic("success");toast("Indirizzo copiato")}
   const fb=()=>{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);let r=false;try{r=document.execCommand("copy")}catch(e){}ta.remove();r?ok():toast("Tieni premuto sull'indirizzo e scegli Copia")};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(fb);else fb()}
 function haeCard(){
-  const on=!!haeBase();
-  return `<section class="card"><h2>Health Auto Export</h2>
-  <p class="sub" style="margin:6px 0 10px">Passi, calorie attive, sonno, battito, distanza e peso arrivano da soli: Forma li legge ogni volta che la apri o premi Aggiorna.${on?(HAE.err?` <b style="color:var(--warn)">Ultimo tentativo non riuscito.</b>`:HAE.at?` Ultimi dati ricevuti alle ${HAE.at.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})} del ${HAE.at.toLocaleDateString("it-IT",{day:"numeric",month:"short"})}.`:""):""}</p>
+  const on=!!haeBase(),nm=S.settings.scName||"Per forma";
+  return `<section class="card"><h2>Dati da Salute in automatico</h2>
+  <p class="sub" style="margin:6px 0 10px">Con <b>Health Export Kit</b> (gratis) e un comando rapido: passi, calorie attive, distanza, sonno, battito e peso. Forma lo fa partire quando la apri o premi Aggiorna, e torni qui con i dati.${on?(HAE.err?` <b style="color:var(--warn)">Ultimo tentativo non riuscito.</b>`:HAE.at?` Ultimi dati ricevuti alle ${HAE.at.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})} del ${HAE.at.toLocaleDateString("it-IT",{day:"numeric",month:"short"})}.`:""):""}</p>
   <ol class="guide">
     <li><b>Una volta sola:</b> crea il tuo servizio gratuito su Cloudflare. <button class="soft" data-act="haedeploy" style="margin-top:6px">Apri Cloudflare</button><br><span class="sub" style="font-size:14px">Accedi con GitHub, premi Deploy e alla fine copia l'indirizzo che finisce con <i>.workers.dev</i>.</span></li>
     <li>Incollalo qui:<label class="f" style="margin-top:6px">Indirizzo del servizio<input type="url" placeholder="https://forma-salute.tuonome.workers.dev" value="${esc(S.settings.haeUrl||"")}" data-s="haeUrl" autocapitalize="off" autocorrect="off" inputmode="url"></label></li>
-    ${on?`<li>Copia il tuo indirizzo personale e incollalo in Health Auto Export:<div class="mono" style="word-break:break-all;background:var(--card2);border-radius:12px;padding:10px;margin:6px 0;font-size:13px">${esc(haeFull())}</div><button class="btn" data-act="haecopy">Copia indirizzo</button></li>
-    <li>In Health Auto Export: <b>Automazioni › +</b>, tipo <b>REST API</b>, incolla l'indirizzo. Dati: <b>Metriche di salute</b> e scegli Passi, Energia attiva, Frequenza cardiaca, Analisi del sonno, Peso, Distanza camminata e corsa. Formato <b>JSON</b>, intervallo <b>Ultimi 7 giorni</b>, raggruppamento <b>Giorni</b>. Attiva l'automazione e premi <b>Sincronizzazione manuale</b>.</li>`:""}
+    ${on?`<li>Copia il tuo indirizzo personale:<div class="mono" style="word-break:break-all;background:var(--card2);border-radius:12px;padding:10px;margin:6px 0;font-size:13px">${esc(haeFull())}</div><button class="btn" data-act="haecopy">Copia indirizzo</button></li>
+    <li>Nell'app Comandi crea il comando <b>${esc(nm)}</b> con due azioni:<br>• <b>Esporta dati salute</b> (Health Export Kit): formato <i>JSON</i>, periodo <i>Oggi</i>.<br>• <b>Ottieni contenuti dell'URL</b>: URL = l'indirizzo copiato, Metodo <i>POST</i>, Corpo della richiesta <i>File</i> e come file la variabile dell'azione sopra.<br>Nient'altro: a riaprire Forma ci pensa lei.</li>
+    <li>Facoltativo: in Comandi › <b>Automazione</b> crea “Ora del giorno” (per esempio 9, 13, 19, 22), <i>Esegui immediatamente</i>, e scegli ${esc(nm)}. Così i dati arrivano anche se non apri Forma.</li>`:""}
   </ol>
   ${on?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-act="haesync">Prova ora</button><button class="soft" data-act="haeoff">Scollega</button></div>`:""}
-  <p class="note">Il codice nell'indirizzo è la tua chiave: chi non ce l'ha non può leggere i tuoi dati. Non condividerlo.</p></section>`;
+  <p class="note">Funziona anche con Health Auto Export (automazione REST API con lo stesso indirizzo). Il codice nell'indirizzo è la tua chiave: chi non ce l'ha non può leggere i tuoi dati. Con iPhone bloccato Salute non si legge: i dati arrivano al primo sblocco.</p></section>`;
 }
 function autoShortcut(){
-  if(haeBase())return;
   if(!canShortcut()||S.settings.scAuto===false||!HS.err&&HS.passi)return;
   let last=0;try{last=+localStorage.getItem("forma-sc")||0}catch(e){}
   if(Date.now()-last<3*60*1000)return; // appena aggiornato: niente giri a vuoto
