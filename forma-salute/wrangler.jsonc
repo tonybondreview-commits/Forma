@@ -1,0 +1,7 @@
+{
+  "name": "forma-salute",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // Spazio dove si salvano i dati ricevuti (creato in automatico da Cloudflare)
+  "kv_namespaces": [{ "binding": "DB" }]
+}

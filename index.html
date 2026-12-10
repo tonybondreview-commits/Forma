@@ -366,7 +366,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.10-3";
+const WEB_VER="2026.12.10-4";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 /* Valori dal comando rapido: possono arrivare più numeri su righe diverse */
@@ -719,7 +719,7 @@ function viewImpostazioni(){
     </div></section>
   ${NATIVE?`<section class="card"><h2>Salute</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p><button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}
   ${updatesCard()}
-  ${NATIVE&&HS.err?shortcutCard():""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
+  ${haeCard()}${NATIVE&&HS.err&&!haeBase()?shortcutCard():""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
     <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
     <ol class="guide">
       <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
@@ -771,7 +771,7 @@ window.formaHealth=function(p){
     HS.link=new Date();try{localStorage.setItem("forma-sc",String(Date.now()))}catch(e){}
     if(n){save();cur=todayKey();tab="oggi";render();haptic("success");toast("Aggiornato: "+got.map(f=>({passi:"passi",kcal:"kcal",km:"km",sonno:"sonno",fc:"battito",peso:"peso"})[f]).join(", "))}else toast("Il comando non ha mandato numeri: controlla le variabili");return}
   const prima=!HS.t;HS.t=new Date();
-  if(p.errore){HS.err=String(p.errore);HS.n=0;if(prima&&canShortcut()){autoShortcut()}else if(p.manuale||prima)toast(canShortcut()?"Salute non risponde: uso il comando rapido":"Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
+  if(p.errore){HS.err=String(p.errore);HS.n=0;if(prima&&haeBase()){}else if(prima&&canShortcut()){autoShortcut()}else if(p.manuale||prima)toast(canShortcut()?"Salute non risponde: uso il comando rapido":"Salute non risponde: apri Impostazioni › Salute");if(tab==="impostazioni")render();return}
   HS.err=null;HS.n=(p.giorni||[]).length;HS.passi=(p.giorni||[]).filter(g=>g.passi).length;
   let n=0;
   (p.giorni||[]).forEach(o=>{const k=parseDate(o.data);if(!k)return;const r=rec(k,true);
@@ -791,13 +791,51 @@ window.formaNative=function(r){
   if(!r)return;
   if(r.t==="reminders")toast(r.ok?"Promemoria aggiornati":"Notifiche non consentite: attivale in Impostazioni iPhone → Forma");
   if(r.t==="weight"&&r.ok)toast("Peso salvato anche in Salute");
-  if(r.t==="foreground"){autoShortcut();checkUpdate(false)}
+  if(r.t==="foreground"){if(haeBase())syncHAE(false);else autoShortcut();checkUpdate(false)}
   if(r.t==="shortcut"&&!r.ok)toast(`Non trovo il comando “${S.settings.scName||"Per forma"}”: controlla il nome in Impostazioni`);
 };
 /* Routine: all'apertura fa partire il comando rapido, che legge Salute e torna con i dati */
 function canShortcut(){return NATIVE&&!!window.FORMA_APP}
 function runShortcut(){if(!canShortcut())return false;try{localStorage.setItem("forma-sc",String(Date.now()))}catch(e){}nat({t:"shortcut",name:S.settings.scName||"Per forma"});return true}
+/* Health Auto Export: i dati arrivano a un piccolo servizio su Cloudflare e Forma li legge da lì */
+const HAE_DEPLOY="https://deploy.workers.cloudflare.com/?url=https://github.com/tonybondreview-commits/Forma/tree/main/forma-salute";
+function haeKey(){let k=S.settings.haeKey;if(!k){const a=new Uint8Array(16);crypto.getRandomValues(a);k=[...a].map(b=>b.toString(16).padStart(2,"0")).join("");S.settings.haeKey=k;save()}return k}
+function haeBase(){let u=(S.settings.haeUrl||"").trim();if(!u)return "";if(!/^https?:\/\//.test(u))u="https://"+u;return u.replace(/[?#].*$/,"").replace(/\/+$/,"")}
+function haeFull(){const b=haeBase();return b?b+"/?k="+haeKey():""}
+let HAE={at:null,err:null,busy:false};
+async function syncHAE(manual){
+  const u=haeFull();if(!u||HAE.busy)return false;HAE.busy=true;
+  try{const r=await fetch(u+"&t="+Date.now(),{cache:"no-store"});const j=await r.json();if(!j.ok)throw new Error(j.errore||"risposta non valida");
+    HAE.err=null;HAE.at=j.at?new Date(j.at):null;HAE.nomi=j.nomi||[];
+    const g=j.giorni||{};const days=Object.keys(g).sort().slice(-14);
+    if(!days.length){if(manual)toast(j.at?"Arrivati dati, ma senza passi, calorie, sonno o battito":"Ancora nessun dato: avvia la sincronizzazione in Health Auto Export");return true}
+    const got=new Set();
+    days.forEach(d=>{const o=g[d],r=rec(d,true);["passi","kcal","km","sonno","fc"].forEach(f=>{if(o[f]!=null){r[f]=o[f];got.add(f)}});
+      if(o.peso!=null&&r.peso==null){r.peso=o.peso;got.add("peso")}if(HAE.at)r.hAt=HAE.at.getTime()});
+    save();render();
+    if(manual){haptic("success");toast("Aggiornato da Health Auto Export"+(HAE.at?" (dati delle "+HAE.at.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+")":""))}
+    return true;
+  }catch(e){HAE.err=String(e.message||e);if(manual)toast("Non riesco a leggere i dati: controlla l'indirizzo in Impostazioni");return false}
+  finally{HAE.busy=false}
+}
+function copyText(t){const ok=()=>{haptic("success");toast("Indirizzo copiato")};
+  const fb=()=>{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);let r=false;try{r=document.execCommand("copy")}catch(e){}ta.remove();r?ok():toast("Tieni premuto sull'indirizzo e scegli Copia")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok).catch(fb);else fb()}
+function haeCard(){
+  const on=!!haeBase();
+  return `<section class="card"><h2>Health Auto Export</h2>
+  <p class="sub" style="margin:6px 0 10px">Passi, calorie attive, sonno, battito, distanza e peso arrivano da soli: Forma li legge ogni volta che la apri o premi Aggiorna.${on?(HAE.err?` <b style="color:var(--warn)">Ultimo tentativo non riuscito.</b>`:HAE.at?` Ultimi dati ricevuti alle ${HAE.at.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})} del ${HAE.at.toLocaleDateString("it-IT",{day:"numeric",month:"short"})}.`:""):""}</p>
+  <ol class="guide">
+    <li><b>Una volta sola:</b> crea il tuo servizio gratuito su Cloudflare. <button class="soft" data-act="haedeploy" style="margin-top:6px">Apri Cloudflare</button><br><span class="sub" style="font-size:14px">Accedi con GitHub, premi Deploy e alla fine copia l'indirizzo che finisce con <i>.workers.dev</i>.</span></li>
+    <li>Incollalo qui:<label class="f" style="margin-top:6px">Indirizzo del servizio<input type="url" placeholder="https://forma-salute.tuonome.workers.dev" value="${esc(S.settings.haeUrl||"")}" data-s="haeUrl" autocapitalize="off" autocorrect="off" inputmode="url"></label></li>
+    ${on?`<li>Copia il tuo indirizzo personale e incollalo in Health Auto Export:<div class="mono" style="word-break:break-all;background:var(--card2);border-radius:12px;padding:10px;margin:6px 0;font-size:13px">${esc(haeFull())}</div><button class="btn" data-act="haecopy">Copia indirizzo</button></li>
+    <li>In Health Auto Export: <b>Automazioni › +</b>, tipo <b>REST API</b>, incolla l'indirizzo. Dati: <b>Metriche di salute</b> e scegli Passi, Energia attiva, Frequenza cardiaca, Analisi del sonno, Peso, Distanza camminata e corsa. Formato <b>JSON</b>, intervallo <b>Ultimi 7 giorni</b>, raggruppamento <b>Giorni</b>. Attiva l'automazione e premi <b>Sincronizzazione manuale</b>.</li>`:""}
+  </ol>
+  ${on?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-act="haesync">Prova ora</button><button class="soft" data-act="haeoff">Scollega</button></div>`:""}
+  <p class="note">Il codice nell'indirizzo è la tua chiave: chi non ce l'ha non può leggere i tuoi dati. Non condividerlo.</p></section>`;
+}
 function autoShortcut(){
+  if(haeBase())return;
   if(!canShortcut()||S.settings.scAuto===false||!HS.err&&HS.passi)return;
   let last=0;try{last=+localStorage.getItem("forma-sc")||0}catch(e){}
   if(Date.now()-last<3*60*1000)return; // appena aggiornato: niente giri a vuoto
@@ -1406,7 +1444,11 @@ document.addEventListener("click",async ev=>{
     case "upd":toast("Controllo gli aggiornamenti…");checkUpdate(true);break;
     case "ipa":if(NATIVE)nat({t:"open",url:IPA_URL});else window.open(IPA_URL,"_blank");break;
     case "scauto":S.settings.scAuto=S.settings.scAuto===false;save();render();break;
-    case "import":if(NATIVE&&HS.err&&canShortcut()){runShortcut();break}if(NATIVE&&HS.err){importClipboard();break}if(NATIVE){nat({t:"sync"});toast("Leggo i dati da Salute…")}else importClipboard();break;
+    case "haedeploy":if(NATIVE&&window.FORMA_APP)nat({t:"open",url:HAE_DEPLOY});else window.open(HAE_DEPLOY,"_blank");break;
+    case "haecopy":copyText(haeFull());break;
+    case "haesync":toast("Leggo i dati…");syncHAE(true).then(()=>{if(tab==="impostazioni")render()});break;
+    case "haeoff":S.settings.haeUrl="";save();render();break;
+    case "import":if(haeBase()){toast("Leggo i dati…");syncHAE(true);break}if(NATIVE&&HS.err&&canShortcut()){runShortcut();break}if(NATIVE&&HS.err){importClipboard();break}if(NATIVE){nat({t:"sync"});toast("Leggo i dati da Salute…")}else importClipboard();break;
     case "meal":{const x=r();x.pasti=x.pasti||[];x.pasti[+b.dataset.i]=!x.pasti[+b.dataset.i];if(x.pasti[+b.dataset.i])haptic();save();render();break}
     case "water":{const x=r(),n=+b.dataset.n;x.acqua=x.acqua===n?n-1:n;haptic();save();render();break}
     case "startwo":startWorkout();break;
@@ -1441,7 +1483,7 @@ document.addEventListener("change",ev=>{
   const e=ev.target;
   if(e.dataset.set){const x=rec(cur,true),n=num(e.value),f=e.dataset.set;if(n==null)delete x[f];else x[f]=n;save();setTimeout(render,300);if(f==="peso"&&n){toast("Peso salvato");nat({t:"weight",kg:n,date:cur})}}
   else if(e.dataset.rem){const k=e.dataset.rem;const rem=S.settings.rem=S.settings.rem||{};rem[k]=Object.assign({},rem[k],{t:e.value});save();if(rem[k].on)nat({t:"reminders",rem})}
-  else if(e.dataset.s){const k=e.dataset.s;if(k==="scName"){S.settings.scName=e.value.trim()||"Per forma"}else if(k==="startDate"){if(e.value)S.settings.startDate=e.value}else{const n=num(e.value);if(n!=null&&n>0)S.settings[k]=n}save()}
+  else if(e.dataset.s){const k=e.dataset.s;if(k==="haeUrl"){S.settings.haeUrl=e.value.trim();save();render();if(haeBase())syncHAE(false);return}else if(k==="scName"){S.settings.scName=e.value.trim()||"Per forma"}else if(k==="startDate"){if(e.value)S.settings.startDate=e.value}else{const n=num(e.value);if(n!=null&&n>0)S.settings[k]=n}save()}
 });
 
 /* =============== SALVATAGGIO ONLINE =============== */
@@ -1489,6 +1531,7 @@ window.__forma={buildDiet,dietCalc,startDiet,openReport,weeklyAdvice,checkModal,
 render();
 if(isNative()&&FRESH)nat({t:"restore?"});
 setTimeout(()=>checkUpdate(false),2500);
+if(haeBase())setTimeout(()=>syncHAE(false),300);
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 }
 </script>
