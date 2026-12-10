@@ -872,7 +872,7 @@ function buildDiet(a){
     const pq=qty(pid,pg,a);let txt;
     if(isL&&cid!=="pane"&&cid!=="patate")txt=SCH?`Da portare: insalata di ${lc(c.n)} ${cg} g con ${pq} e ${lc(FD[vid].n)} ${vgG} g, ${oilTxt(oil)}${extra}`:`${c.n} ${cg} g con ${pq} e ${lc(FD[vid].n)} ${vgG} g, ${oilTxt(oil)}${extra}`;
     else txt=`${cap(pq)}${f.cook?" "+f.cook:""}, ${lc(FD[vid].n)} ${vgG} g, ${lc(c.n)}${GLU&&c.glu?G:""} ${cg} g, ${oilTxt(oil)}${extra}`;
-    const R0=mealRecipe(pid,cid,vid,oil,isL,SCH&&isL);let nmx=mealName(pid,cid,vid,isL,SCH&&isL),note=null;
+    const R0=mealRecipe(pid,cid,vid,oil,isL,SCH&&isL);let nmx=mealName(pid,cid,vid,isL,SCH&&isL,dname(pid,a)),note=null;
     if(isL&&a.pranzo==="mensa"){txt="In mensa o al bar, l'equivalente di: "+lc(txt)+". Evita fritti, sughi con panna e dolci";note="Fuori casa scegli un piatto equivalente a questo: un primo semplice oppure un secondo con verdure e un po' di pane. Evita fritti, sughi con panna e dolci.";nmx="Riferimento: "+lc(nmx)}
     if(extra)R0.r.push("Per finire: "+extra.replace(" + ","")+".");
     return MO(txt,k,p,fa,it,{n:nmx,r:R0.r,mn:R0.mn,no:note});
@@ -1032,15 +1032,15 @@ function mealRecipe(pid,cid,vid,oil,isL,sch){
   const mn=Math.max((CPREP[cid]||[0,5])[1],(PREP[pid]||[0,0,5])[2],V1[1])+5;
   return{r:st.filter(Boolean),mn:Math.round(mn/5)*5};
 }
-function mealName(pid,cid,vid,isL,sch){
-  const P=lc(FD[pid].n),C=FD[cid].n,V=lc(FD[vid].n);
+function mealName(pid,cid,vid,isL,sch,pn){
+  pn=pn||FD[pid].n;const P=lc(pn),C=FD[cid].n,V=lc(FD[vid].n);
   if(isL&&cid!=="pane"&&cid!=="patate"){
     if(FD[pid].c==="legumi"&&(cid==="pasta"||cid==="pastaleg"))return `Pasta e ${P.replace(" cotti","").replace(" cotte","")} con ${V}`;
     return sch?`Insalata di ${lc(C)} con ${P.replace(" cotti","").replace(" cotte","")} e ${V}`:`${C} con ${P.replace(" cotti","").replace(" cotte","")} e ${V}`;
   }
   if(pid==="uova")return `Frittata con ${V} e ${lc(C)}`;
   const cook=FD[pid].cook?" "+FD[pid].cook:"";
-  return `${FD[pid].n.replace(" cotti","").replace(" cotte","")}${cook} con ${V} e ${lc(C)}`;
+  return `${pn.replace(" cotti","").replace(" cotte","")}${cook} con ${V} e ${lc(C)}`;
 }
 function qtyDisp(it){const [n,g,,u]=it;
   if(u==="pz")return[n,Math.max(1,Math.round(g/60))+(n==="Uova"?"":" pz")];
