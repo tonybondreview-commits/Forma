@@ -149,6 +149,16 @@ details.ex p{margin:8px 0 0;color:var(--mute);font-size:15px}
 .rrow span{color:var(--ink);flex:1;min-width:0}.rrow b{white-space:nowrap;font-variant-numeric:tabular-nums;flex:none;text-align:right}
 .h3{font-size:16px;margin:14px 0 4px}
 .scale{display:flex;gap:8px}.scale button{flex:1;background:var(--card2);color:var(--ink);min-height:46px;padding:8px}.scale button.on{background:var(--g);color:var(--btxt)}
+.mtitle{font-size:17px;font-weight:700;line-height:1.3;margin:2px 0 6px}
+.ings{display:grid;gap:0}
+.ing{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.ing:last-child{border-bottom:0}
+.ing span{min-width:0}.ing b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.on .d .ing span,.on .d .mtitle{color:var(--mute);text-decoration:line-through}.on .d .ing b{color:var(--mute)}
+.on .d{text-decoration:none!important}
+.mact{display:flex;gap:18px;margin-top:6px}
+ol.steps li{margin:9px 0;padding-left:2px}
+#mbox{max-height:calc(100vh - 40px);overflow-y:auto}
 .swap{background:none;border:0;color:var(--b);font-size:14px;font-weight:600;padding:4px 0;min-height:0;margin-top:4px}
 .dietcard .row{flex-wrap:wrap;gap:8px}
 .dietcard{background:linear-gradient(140deg,var(--g),#0f8f6a);color:#fff;border-radius:22px;padding:20px;margin:0 0 14px}
@@ -407,7 +417,7 @@ function viewOggi(){
 
   <section class="card">
     <div class="row sp" style="margin-bottom:10px"><h2>Menu di ${day.g.toLowerCase()}</h2><span class="sub">${meals}/${nMeals}</span></div>
-    <div class="list">${day.m.map((d,i)=>!d?"":`<div class="${(r.pasti||[])[i]?"on":""}" data-act="meal" data-i="${i}" role="checkbox" aria-checked="${!!(r.pasti||[])[i]}"><div class="chk"></div><div><div class="tag">${MEALS[i]}</div><div class="d">${d}</div>${dietPlan()&&day.alt&&day.alt[i]&&day.alt[i].length?`<button class="swap" data-act="swap" data-d="${wd(cur)}" data-m="${i}">⇄ Sostituisci</button>`:""}</div></div>`).join("")}</div>
+    <div class="list">${day.m.map((d,i)=>!d?"":`<div class="${(r.pasti||[])[i]?"on":""}" data-act="meal" data-i="${i}" role="checkbox" aria-checked="${!!(r.pasti||[])[i]}"><div class="chk"></div><div style="flex:1;min-width:0"><div class="tag">${MEALS[i]}</div><div class="d">${mealBody(day,i,wd(cur),true)}</div></div></div>`).join("")}</div>
   </section>
 
   <section class="card">
@@ -520,7 +530,7 @@ function viewCibo(){
   if(ciboSeg==="menu"){const d=(dp||MENU)[menuDay];
   return `${head("Cibo",dp?"Il tuo menu personale":"Circa 1.650–1.800 kcal al giorno")}${promo}${seg}
   <div class="days">${MENU.map((x,i)=>`<button class="${i===menuDay?"on":""}" data-act="mday" data-i="${i}">${x.g}</button>`).join("")}</div>
-  <section class="card"><div class="row sp" style="margin-bottom:8px"><h2>${d.g}</h2>${d.k?`<span class="sub">≈ ${fmt0(d.k)} kcal · ${d.p} g prot.</span>`:""}</div><div class="list">${d.m.map((m,i)=>!m?"":`<div style="cursor:default"><div><div class="tag">${MEALS[i]}</div><div>${m}</div>${dp&&d.alt&&d.alt[i]&&d.alt[i].length?`<button class="swap" data-act="swap" data-d="${menuDay}" data-m="${i}">⇄ Sostituisci</button>`:""}</div></div>`).join("")}</div></section>
+  <section class="card"><div class="row sp" style="margin-bottom:8px"><h2>${d.g}</h2>${d.k?`<span class="sub">≈ ${fmt0(d.k)} kcal · ${d.p} g prot.</span>`:""}</div><div class="list">${d.m.map((m,i)=>!m?"":`<div style="cursor:default"><div style="flex:1;min-width:0"><div class="tag">${MEALS[i]}</div>${mealBody(d,i,menuDay,true)}</div></div>`).join("")}</div></section>
   <section class="card"><h2>Le regole fisse</h2><ol class="guide">
   <li>Pesa pasta, riso e pane da crudi. Misura l'olio col cucchiaio.</li>
   <li>Verdure libere, condite solo con l'olio già previsto nel pasto.</li>
@@ -795,7 +805,7 @@ const r5=g=>Math.round(g/5)*5,r10=g=>Math.round(g/10)*10;
 const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const oilTxt=g=>g>=20?"2 cucchiai d'olio":g>=15?"1 cucchiaio e mezzo d'olio":g>=10?"1 cucchiaio d'olio":"1 cucchiaino d'olio";
 function qty(id,g,a){if(id==="uova"){const n=Math.max(1,Math.round(g/60));return n+(n===1?" uovo":" uova")}if(id==="mozzarella")return "1 "+lc(dname(id,a))+" da 125 g";return lc(dname(id,a))+" "+g+" g"}
-const MO=(t,k,p,f,it)=>({t,k:Math.round(k),p:Math.round(p),f:Math.round(f),it});
+const MO=(t,k,p,f,it,x)=>Object.assign({t,k:Math.round(k),p:Math.round(p),f:Math.round(f),it},x||{});
 function catOf(f){return f.c==="legumi"||f.c==="vegetale"?"Legumi e tofu":f.c==="uova"||f.c==="latticini"?"Uova e latticini":"Carne e pesce"}
 function buildDiet(a){
   const C=dietCalc(a),ex=a.escl||[],LAT=ex.includes("lat"),GLU=ex.includes("glu"),NUT=ex.includes("nut");
@@ -827,13 +837,13 @@ function buildDiet(a){
   // colazioni
   const breakfast=(type,B,f,variant)=>{
     if(type==="dolce"){
-      if(variant!==2){const av=Math.max(20,Math.min(60,r5((B-100-fruitK(f))/3.7)));return MO(`Yogurt greco 0%${L} 170 g + fiocchi d'avena${G} ${av} g + ${lc(FD[f].n)} 150 g. Caffè`,100+av*3.7+fruitK(f),17+av*.13,av*.07,[["Yogurt greco 0%"+L,170,"Uova e latticini","vas"],["Fiocchi d'avena"+G,av,"Cereali e pane"],[FD[f].n,150,"Frutta"]])}
-      const fb=Math.max(20,Math.min(45,r5((B-115-25)/4)));return MO(`Latte parzialmente scremato${L} 250 ml + fette biscottate integrali${G} ${fb} g con 1 cucchiaino di marmellata. Caffè`,115+fb*4+25,8+fb*.11,4+fb*.06,[["Latte parzialmente scremato"+L,250,"Uova e latticini","ml"],["Fette biscottate"+G,fb,"Cereali e pane"],["Marmellata senza zuccheri aggiunti",10,"Dispensa"]]);
+      if(variant!==2){const av=Math.max(20,Math.min(60,r5((B-100-fruitK(f))/3.7)));return MO(`Yogurt greco 0%${L} 170 g + fiocchi d'avena${G} ${av} g + ${lc(FD[f].n)} 150 g. Caffè`,100+av*3.7+fruitK(f),17+av*.13,av*.07,[["Yogurt greco 0%"+L,170,"Uova e latticini","vas"],["Fiocchi d'avena"+G,av,"Cereali e pane"],[FD[f].n,150,"Frutta"]],{n:`Yogurt greco con avena e ${lc(FD[f].n)}`,r:["Versa lo yogurt in una ciotola.",`Aggiungi i fiocchi d'avena e ${lc(FD[f].n)} a pezzi. Se ti piace, una spolverata di cannella.`,"Lascia riposare 5 minuti: l'avena si ammorbidisce e sazia di più."],mn:5})}
+      const fb=Math.max(20,Math.min(45,r5((B-115-25)/4)));return MO(`Latte parzialmente scremato${L} 250 ml + fette biscottate integrali${G} ${fb} g con 1 cucchiaino di marmellata. Caffè`,115+fb*4+25,8+fb*.11,4+fb*.06,[["Latte parzialmente scremato"+L,250,"Uova e latticini","ml"],["Fette biscottate"+G,fb,"Cereali e pane"],["Marmellata senza zuccheri aggiunti",10,"Dispensa"]],{n:"Latte e fette biscottate",r:["Scalda il latte, se lo preferisci caldo.","Spalma la marmellata sulle fette biscottate (un cucchiaino in tutto)."],mn:3});
     }
     const opts=[["uova","2 uova strapazzate",154,15,10.8,[["Uova",120,"Uova e latticini","pz"]]],["bresaola","bresaola 50 g",76,16,1.3,[["Bresaola",50,"Carne e pesce"]]],["ric",`ricotta${L} 100 g`,140,9,10,[["Ricotta"+L,100,"Uova e latticini"]]]];
     const okO=opts.filter(x=>x[0]==="uova"?allowed("uova",a):x[0]==="bresaola"?allowed("bresaola",a):true);const o=okO[variant%okO.length];
     const pn=Math.max(40,Math.min(100,r10((B-o[2]-20)/2.4)));const pane=GLU?"Pane senza glutine":"Pane integrale";
-    return MO(`${pane} ${pn} g con ${o[1]} e pomodorini. Caffè`,pn*2.4+o[2]+20,pn*.08+o[3],pn*.03+o[4],[[pane,pn,"Cereali e pane"],...o[5],["Pomodorini",100,"Verdura"]]);
+    return MO(`${pane} ${pn} g con ${o[1]} e pomodorini. Caffè`,pn*2.4+o[2]+20,pn*.08+o[3],pn*.03+o[4],[[pane,pn,"Cereali e pane"],...o[5],["Pomodorini",100,"Verdura"]],{n:o[0]==="uova"?"Pane con uova strapazzate e pomodorini":o[0]==="bresaola"?"Pane con bresaola e pomodorini":"Pane con ricotta e pomodorini",r:o[0]==="uova"?["Tosta il pane.","Sbatti le uova con un pizzico di sale e cuocile in padella antiaderente a fuoco basso, mescolando, per 2 minuti.","Servi con i pomodorini tagliati a metà e un pizzico di origano."]:["Tosta il pane.",o[0]==="bresaola"?"Disponi la bresaola sul pane con qualche goccia di limone.":"Spalma la ricotta sul pane, con pepe ed erbe a piacere.","Aggiungi i pomodorini tagliati a metà."],mn:o[0]==="uova"?8:4});
   };
   const SNK=[
     ()=>MO(`Yogurt greco 0%${L} 170 g`,100,17,0,[["Yogurt greco 0%"+L,170,"Uova e latticini","vas"]]),
@@ -847,7 +857,7 @@ function buildDiet(a){
     let pid=pk.p(cat)||pk.p(order[0])||"uova";if(SCH&&isL&&!FD[pid].cold){const alt=P.find(i=>FD[i].c===cat&&FD[i].cold&&allowed(i,a));if(alt)pid=alt}
     const f=FD[pid];const base=isL?f.lg:f.dg;let pg=base;
     if(pid!=="mozzarella"){const lo=C.renal?.45:.8,hi=C.renal?.8:(T<1400?1.25:1.6);pg=Math.max(base*lo,Math.min(base*hi,(pT-(isL?9:6))/(f.p/100)));
-      if(pid==="uova")pg=Math.max(C.renal?1:2,Math.min(4,Math.round(pg/60)))*60;else pg=r10(pg);if(f.c==="legumi")pg=Math.min(pg,250)}
+      if(pid==="uova")pg=Math.max(C.renal?1:2,Math.min(4,Math.round(pg/60)))*60;else pg=r10(pg);if(f.c==="legumi")pg=Math.min(pg,250);if(f.c==="salumi")pg=Math.min(pg,100)}
     let cid=(isL&&!["uova","salumi","latticini"].includes(cat)?pk.lC():pk.dC())||(isL?"riso":"patate");if(GLU&&FD[cid].glu)cid=isL?"riso":"patate";
     const c=FD[cid],vid=pk.vg()||"insalata",vgG=isL?150:250;let oil=tgt<450?5:10;
     const cmax=Math.round(c.max*Math.max(1,T/1800)),cmin=T<1400?Math.round(c.min*.7):c.min;
@@ -862,15 +872,17 @@ function buildDiet(a){
     const pq=qty(pid,pg,a);let txt;
     if(isL&&cid!=="pane"&&cid!=="patate")txt=SCH?`Da portare: insalata di ${lc(c.n)} ${cg} g con ${pq} e ${lc(FD[vid].n)} ${vgG} g, ${oilTxt(oil)}${extra}`:`${c.n} ${cg} g con ${pq} e ${lc(FD[vid].n)} ${vgG} g, ${oilTxt(oil)}${extra}`;
     else txt=`${cap(pq)}${f.cook?" "+f.cook:""}, ${lc(FD[vid].n)} ${vgG} g, ${lc(c.n)}${GLU&&c.glu?G:""} ${cg} g, ${oilTxt(oil)}${extra}`;
-    if(isL&&a.pranzo==="mensa")txt="In mensa o al bar, l'equivalente di: "+lc(txt)+". Evita fritti, sughi con panna e dolci";
-    return MO(txt,k,p,fa,it);
+    const R0=mealRecipe(pid,cid,vid,oil,isL,SCH&&isL);let nmx=mealName(pid,cid,vid,isL,SCH&&isL),note=null;
+    if(isL&&a.pranzo==="mensa"){txt="In mensa o al bar, l'equivalente di: "+lc(txt)+". Evita fritti, sughi con panna e dolci";note="Fuori casa scegli un piatto equivalente a questo: un primo semplice oppure un secondo con verdure e un po' di pane. Evita fritti, sughi con panna e dolci.";nmx="Riferimento: "+lc(nmx)}
+    if(extra)R0.r.push("Per finire: "+extra.replace(" + ","")+".");
+    return MO(txt,k,p,fa,it,{n:nmx,r:R0.r,mn:R0.mn,no:note});
   };
   const days=[];
   for(let d=0;d<7;d++){
-    const m=[null,null,null,null,null],it=[[],[],[],[],[]],alt={},mk={};let K=0,PR=0,FA=0;const T=C.kcal;
-    const put=(i,o)=>{m[i]=o.t;it[i]=o.it;mk[i]={k:o.k,p:o.p,f:o.f};K+=o.k;PR+=o.p;FA+=o.f};
+    const m=[null,null,null,null,null],it=[[],[],[],[],[]],alt={},mk={},nm={},rc={},mn={},no={};let K=0,PR=0,FA=0;const T=C.kcal;
+    const put=(i,o)=>{m[i]=o.t;it[i]=o.it;mk[i]={k:o.k,p:o.p,f:o.f};nm[i]=o.n||null;rc[i]=o.r||null;mn[i]=o.mn||null;no[i]=o.no||null;K+=o.k;PR+=o.p;FA+=o.f};
     const cType=a.col==="mista"?(d%2?"salata":"dolce"):a.col;let skipSp=false;
-    if(cType==="no"){m[0]="Caffè o tè senza zucchero";const B=T*(share[0]+(share[1]||0.08));const f=MAIN.fr()||"mela";const o=breakfast("dolce",B,f,0);o.t="Seconda colazione: "+lc(o.t.replace(". Caffè",""));put(1,o);skipSp=true}
+    if(cType==="no"){m[0]="Caffè o tè senza zucchero";const B=T*(share[0]+(share[1]||0.08));const f=MAIN.fr()||"mela";const o=breakfast("dolce",B,f,0);o.t="Seconda colazione: "+lc(o.t.replace(". Caffè",""));o.n="Seconda colazione: "+lc(o.n||"");put(1,o);skipSp=true}
     else{const B=T*share[0];const o=breakfast(cType,B,MAIN.fr()||"mela",d%3);put(0,o);
       alt[0]=[breakfast(cType,B,ALT.fr()||"mela",(d+1)%3),breakfast(cType==="dolce"?"salata":"dolce",B,ALT.fr()||"mela",d%2?0:2)].filter(x=>x.t!==o.t)}
     if(share[1]&&!skipSp){put(1,morning(d,MAIN));alt[1]=[morning(d+1,ALT),MO("Yogurt greco 0%"+L+" 125 g",70,12,0,[["Yogurt greco 0%"+L,125,"Uova e latticini","vas"]])]}
@@ -881,9 +893,9 @@ function buildDiet(a){
     const lo=meal(Ls[d],true,lt,needP*.45,MAIN,T);put(2,lo);
     const altCats=(isL,cur)=>(isL?lunchOK:["pesce","carne","uova","legumi","latticini","salumi","vegetale","rossa"]).filter(c=>c!==cur&&want[c]>0&&has(c));
     alt[2]=altCats(true,Ls[d]).slice(d%2,d%2+2).map(c=>meal(c,true,lt,needP*.45,ALT,T));
-    if(d===5&&a.libero==="si"){m[4]="Pasto libero: per esempio una pizza margherita con insalata. Niente antipasti né dolce, acqua o bibita zero. Il giorno dopo si riparte normalmente";K+=dt;PR+=30;FA+=25}
+    if(d===5&&a.libero==="si"){m[4]="Per esempio una pizza margherita con insalata. Niente antipasti né dolce, acqua o bibita zero. Il giorno dopo si riparte normalmente";nm[4]="Pasto libero";K+=dt;PR+=30;FA+=25}
     else{const dn=meal(Ds[d],false,dt,needP*.55,MAIN,T);put(4,dn);alt[4]=altCats(false,Ds[d]).slice(d%3,d%3+2).map(c=>meal(c,false,dt,needP*.55,ALT,T))}
-    days.push({g:MENU[d].g,m,it,alt,mk,k:Math.round(K/10)*10,p:Math.round(PR),f:Math.round(FA)});
+    days.push({g:MENU[d].g,m,it,alt,mk,nm,rc,mn,no,k:Math.round(K/10)*10,p:Math.round(PR),f:Math.round(FA)});
   }
   const D={a:JSON.parse(JSON.stringify(a)),calc:C,plan:days,created:todayKey(),gentle:C.gentle,clin:clinical(a),tips:adviceList(a,C)};
   D.spesa=spesaFrom(days);return D;
@@ -967,6 +979,97 @@ $("#quiz").addEventListener("click",ev=>{
 });
 $("#quiz").addEventListener("change",ev=>{const k=ev.target.dataset.qa;if(k){const n=num(ev.target.value);if(n!=null)DA[k]=n}});
 
+/* =============== RICETTE =============== */
+const PREP={
+pollo:["Batti leggermente il petto di pollo e insaporiscilo con limone, rosmarino e pepe.","Cuocilo sulla piastra ben calda 4–5 minuti per lato, finché è cotto anche al centro.",10],
+tacchino:["Condisci la fesa di tacchino con erbe aromatiche, pepe e un goccio di limone.","Cuocila in forno a 200 °C per 18–20 minuti, coperta con carta forno per i primi 10 minuti, così resta morbida.",20],
+lonza:["Togli il grasso visibile dalla lonza.","Cuocila in padella antiaderente ben calda 3–4 minuti per lato, sfumando con un goccio d'acqua o vino bianco.",10],
+manzo:["Porta il manzo a temperatura ambiente per 10 minuti.","Cuocilo sulla piastra rovente 2–3 minuti per lato, lascialo riposare 2 minuti e taglialo a fette.",10],
+merluzzo:["Metti il merluzzo in una teglia con carta forno, con limone, prezzemolo e qualche pomodorino. Anche surgelato, senza scongelarlo.","Cuoci in forno a 200 °C per 15–18 minuti (20–22 se era surgelato).",20],
+salmone:["Metti il salmone in teglia con la pelle verso il basso, con limone ed erbe.","Cuoci in forno a 200 °C per 12–15 minuti.",15],
+orata:["Metti il pesce pulito su un foglio di carta forno con limone, prezzemolo e un pomodorino, poi chiudi il cartoccio.","Cuoci in forno a 200 °C per 20–25 minuti.",25],
+tonno:["Sgocciola bene il tonno dal liquido di conservazione.","",2],
+gamberi:["Scalda una padella con uno spicchio d'aglio schiacciato.","Salta i gamberi 3–4 minuti, finché diventano rosa. Prezzemolo alla fine.",8],
+uova:["Sbatti le uova con un pizzico di sale e pepe.","Versale in padella antiaderente a fuoco basso, coperte, per 5–6 minuti; gira la frittata e cuoci ancora 2 minuti. In alternativa: uova sode, 9 minuti in acqua bollente.",10],
+ceci:["Sciacqua i ceci sotto l'acqua corrente e scolali.","Scaldali in padella con rosmarino e un mestolo d'acqua; schiacciane una parte con la forchetta per renderli cremosi.",5],
+lenticchie:["Sciacqua le lenticchie sotto l'acqua corrente e scolale.","Scaldale in padella con un po' d'acqua, uno spicchio d'aglio e una foglia di alloro.",5],
+fagioli:["Sciacqua i fagioli sotto l'acqua corrente e scolali.","Scaldali in padella con salvia o rosmarino e un mestolo d'acqua.",5],
+tofu:["Taglia il tofu a fette e asciugalo con carta da cucina.","Cuocilo sulla piastra 3 minuti per lato con un cucchiaino di salsa di soia.",8],
+bresaola:["Disponi la bresaola nel piatto con un po' di limone e pepe.","",1],
+crudo:["Togli il grasso visibile dal prosciutto e disponilo nel piatto.","",1],
+mozzarella:["Taglia la mozzarella a fette e scolala bene dal siero.","",1]};
+const CPREP={pasta:["Cuoci la pasta in abbondante acqua salata per il tempo indicato sulla confezione (circa 10 minuti) e scolala al dente.",12],
+pastaleg:["Cuoci la pasta di legumi in acqua salata per circa 7–8 minuti e scolala subito: se cuoce troppo si sfalda.",10],
+riso:["Cuoci il riso basmati in acqua bollente salata per 10–12 minuti e scolalo.",12],
+farro:["Sciacqua il farro e cuocilo in acqua salata per 20–25 minuti (perlato), poi scolalo.",25],
+orzo:["Sciacqua l'orzo e cuocilo in acqua salata per 25–30 minuti, poi scolalo.",30],
+quinoa:["Sciacqua bene la quinoa e cuocila coperta in un volume doppio d'acqua salata per 12–15 minuti, finché assorbe l'acqua.",15],
+couscous:["Versa sul cous cous lo stesso peso di acqua bollente salata, copri per 5 minuti e sgranalo con una forchetta.",6],
+patate:["Taglia le patate a spicchi con la buccia, condiscile con rosmarino e cuocile in forno a 200 °C per 30–35 minuti (o 20 minuti in friggitrice ad aria), senza olio: l'olio lo metti alla fine.",35],
+pane:["Pesa il pane; se vuoi, tostalo.",1]};
+const VPREP={zucchine:["Taglia le zucchine a rondelle e cuocile in padella con un filo d'acqua per 8 minuti, oppure grigliale.",8],
+insalata:["Lava e asciuga bene l'insalata.",3],spinaci:["Cuoci gli spinaci in padella con un goccio d'acqua per 3–4 minuti (vanno bene anche surgelati).",5],
+broccoli:["Dividi i broccoli in cimette e cuocili al vapore o lessali per 6–8 minuti.",8],fagiolini:["Spunta i fagiolini e lessali in acqua salata per 8–10 minuti.",10],
+pomodori:["Taglia i pomodori a cubetti, o a metà se sono pomodorini.",3],peperoni:["Taglia i peperoni a strisce e cuocili in padella coperti per 10–12 minuti.",12],
+melanzane:["Taglia le melanzane a fette e grigliale 3 minuti per lato.",8],carote:["Grattugia le carote crude, oppure cuocile al vapore per 10 minuti.",5],
+cavolfiore:["Dividi il cavolfiore in cimette e cuocilo al vapore per 10 minuti, oppure in forno a 200 °C per 25 minuti.",12],
+finocchi:["Taglia i finocchi a fette sottili e mangiali crudi, oppure cuocili in forno a 200 °C per 25 minuti.",5],
+funghi:["Pulisci i funghi e trifolali in padella con aglio e prezzemolo per 10 minuti.",10],
+carciofi:["Pulisci i carciofi, tagliali a spicchi e cuocili in padella coperti con un po' d'acqua per 15 minuti.",15],
+cavolonero:["Taglia il cavolo nero a striscioline e cuocilo in padella con aglio e un po' d'acqua per 10 minuti.",10],
+zucca:["Taglia la zucca a cubetti e cuocila in forno a 200 °C per 20–25 minuti.",25],
+bietole:["Lessa le bietole per 5 minuti, strizzale e ripassale in padella con aglio.",8]};
+function mealRecipe(pid,cid,vid,oil,isL,sch){
+  const P1=PREP[pid]||["",""," "],C1=CPREP[cid]||["",5],V1=VPREP[vid]||["",5];const st=[];
+  if(cid!=="pane")st.push(C1[0]);
+  st.push(V1[0]);
+  if(P1[0])st.push(P1[0]);if(P1[1])st.push(P1[1]);
+  const oilT=oil>=20?"2 cucchiai":oil>=15?"1 cucchiaio e mezzo":oil>=10?"1 cucchiaio":"1 cucchiaino";
+  if(isL&&cid!=="pane"&&cid!=="patate"){
+    if(sch)st.push(`Lascia raffreddare tutto e mettilo in un contenitore. Porta a parte l'olio (${oilT}) e aggiungilo al momento di mangiare, con sale e pepe.`);
+    else st.push(`Unisci ${lc(FD[cid].n)}, ${lc(FD[pid].n)} e verdure in padella per un minuto. Spegni e condisci a crudo con l'olio (${oilT}), sale e pepe.`);
+  }else{st.push(`Impiatta e condisci a crudo con l'olio (${oilT}), sale e pepe. Mettere l'olio alla fine ti permette di dosarlo con precisione.`);if(cid==="pane")st.push(CPREP.pane[0])}
+  const mn=Math.max((CPREP[cid]||[0,5])[1],(PREP[pid]||[0,0,5])[2],V1[1])+5;
+  return{r:st.filter(Boolean),mn:Math.round(mn/5)*5};
+}
+function mealName(pid,cid,vid,isL,sch){
+  const P=lc(FD[pid].n),C=FD[cid].n,V=lc(FD[vid].n);
+  if(isL&&cid!=="pane"&&cid!=="patate"){
+    if(FD[pid].c==="legumi"&&(cid==="pasta"||cid==="pastaleg"))return `Pasta e ${P.replace(" cotti","").replace(" cotte","")} con ${V}`;
+    return sch?`Insalata di ${lc(C)} con ${P.replace(" cotti","").replace(" cotte","")} e ${V}`:`${C} con ${P.replace(" cotti","").replace(" cotte","")} e ${V}`;
+  }
+  if(pid==="uova")return `Frittata con ${V} e ${lc(C)}`;
+  const cook=FD[pid].cook?" "+FD[pid].cook:"";
+  return `${FD[pid].n.replace(" cotti","").replace(" cotte","")}${cook} con ${V} e ${lc(C)}`;
+}
+function qtyDisp(it){const [n,g,,u]=it;
+  if(u==="pz")return[n,Math.max(1,Math.round(g/60))+(n==="Uova"?"":" pz")];
+  if(/^Olio/.test(n))return["Olio extravergine d'oliva",g>=20?"2 cucchiai":g>=15?"1 cucchiaio e ½":g>=10?"1 cucchiaio":"1 cucchiaino"];
+  if(u==="ml")return[n,g+" ml"];return[n,g+" g"]}
+function parseText(t){
+  return t.replace(/\. Caffè$/,"").split(/\s\+\s|,\s(?![^(]*\))/).map(p=>{const m=p.match(/^(.*?)\s+(\d+(?:[.,]\d+)?\s*(?:g|ml))\b(.*)$/);return m?[cap(m[1]+(m[3]||"")).trim(),m[2]]:[cap(p.trim()),""]});
+}
+function ingRows(rows){return `<div class="ings">${rows.map(([n,q])=>`<div class="ing"><span>${n}</span>${q?`<b>${q}</b>`:""}</div>`).join("")}</div>`}
+function mealBody(day,i,di,withSwap){
+  const t=day.m[i];if(!t)return "";
+  const D=!!dietPlan();const nm=D&&day.nm?day.nm[i]:null,it=D&&day.it?day.it[i]:null,rc=D&&day.rc?day.rc[i]:null,no=D&&day.no?day.no[i]:null;
+  let rows=it&&it.length?it.map(qtyDisp):parseText(t);
+  if(/Caffè/.test(t)&&it&&it.length)rows.push(["Caffè o tè","senza zucchero"]);
+  const title=nm||(rows.length>1?"":t);
+  const acts=[];if(rc&&rc.length)acts.push(`<button class="swap" data-act="recipe" data-d="${di}" data-m="${i}">Ricetta${day.mn&&day.mn[i]?` · ${day.mn[i]} min`:""}</button>`);
+  if(withSwap&&D&&day.alt&&day.alt[i]&&day.alt[i].length)acts.push(`<button class="swap" data-act="swap" data-d="${di}" data-m="${i}">⇄ Sostituisci</button>`);
+  return `${title?`<div class="mtitle">${title}</div>`:""}${it&&!it.length&&nm?"":(rows.length&&!(title===t)?ingRows(rows):"")}${no?`<div class="note" style="margin-top:6px">${no}</div>`:""}${(!it||!it.length)&&nm&&nm!==t?`<div class="note">${t}</div>`:""}${acts.length?`<div class="mact">${acts.join("")}</div>`:""}`;
+}
+function recipeModal(di,mi){
+  const d=dietPlan()[di];const rows=(d.it[mi]||[]).map(qtyDisp);
+  $("#mbox").innerHTML=`<div class="sub">${MEALS[mi]} · ${d.g}${d.mn&&d.mn[mi]?` · circa ${d.mn[mi]} minuti`:""}</div><h2 style="margin:2px 0 12px">${d.nm[mi]}</h2>
+  <div class="tag" style="margin-bottom:4px">Ingredienti per 1 persona</div>${ingRows(rows)}
+  <div class="tag" style="margin:14px 0 4px">Preparazione</div><ol class="guide steps">${(d.rc[mi]||[]).map(s=>`<li>${s}</li>`).join("")}</ol>
+  <p class="note">Pesi a crudo e da sgocciolati. Sale con moderazione, spezie ed erbe libere.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close">Chiudi</button></div>`;
+  $("#modal").classList.add("show");$("#mbox").scrollTop=0;
+}
+
 /* =============== IL TUO PIANO SPIEGATO =============== */
 function openReport(){
   const D=S.diet;if(!D)return;const C=D.calc,a=D.a,pl=D.plan;
@@ -1014,13 +1117,14 @@ function swapModal(di,mi){
   const d=dietPlan()[di];const alts=(d.alt||{})[mi]||[];
   if(!alts.length){toast("Per questo pasto usa la tabella delle equivalenze");return}
   $("#mbox").innerHTML=`<h2>Sostituisci ${MEALS[mi].toLowerCase()}</h2><p class="sub">Alternative con calorie e proteine simili. La lista della spesa si aggiorna da sola.</p>
-  <div class="opts" style="margin-top:12px">${alts.map((o,j)=>`<button class="opt" data-act="swapdo" data-d="${di}" data-m="${mi}" data-j="${j}"><b style="font-size:16px;font-weight:600">${o.t}</b><span>≈ ${fmt0(o.k)} kcal · ${o.p} g proteine</span></button>`).join("")}</div>
+  <div class="opts" style="margin-top:12px">${alts.map((o,j)=>`<button class="opt" data-act="swapdo" data-d="${di}" data-m="${mi}" data-j="${j}"><b style="font-size:16px">${o.n||o.t}</b>${o.it?`<span>${o.it.map(qtyDisp).map(x=>x[0]+" "+x[1]).join(" · ")}</span>`:""}<span>≈ ${fmt0(o.k)} kcal · ${o.p} g proteine</span></button>`).join("")}</div>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="soft" data-act="close">Annulla</button></div>`;
   $("#modal").classList.add("show");
 }
 function swapDo(di,mi,j){
   const d=S.diet.plan[di],alts=d.alt[mi],o=alts[j];d.mk=d.mk||{};
-  const c=d.mk[mi]||{k:o.k,p:o.p,f:o.f};const curObj={t:d.m[mi],it:d.it[mi],k:c.k,p:c.p,f:c.f};
+  const c=d.mk[mi]||{k:o.k,p:o.p,f:o.f};const curObj={t:d.m[mi],it:d.it[mi],k:c.k,p:c.p,f:c.f,n:(d.nm||{})[mi],r:(d.rc||{})[mi],mn:(d.mn||{})[mi],no:(d.no||{})[mi]};
+  d.nm=d.nm||{};d.rc=d.rc||{};d.mn=d.mn||{};d.no=d.no||{};d.nm[mi]=o.n||null;d.rc[mi]=o.r||null;d.mn[mi]=o.mn||null;d.no[mi]=o.no||null;
   d.k=Math.round((d.k-c.k+o.k)/10)*10;d.p=Math.round(d.p-c.p+o.p);d.f=Math.round((d.f||0)-c.f+o.f);
   d.m[mi]=o.t;d.it[mi]=o.it;d.mk[mi]={k:o.k,p:o.p,f:o.f};alts[j]=curObj;
   S.diet.spesa=spesaFrom(S.diet.plan);save();closeModal();render();toast("Pasto sostituito");
@@ -1102,6 +1206,7 @@ document.addEventListener("click",async ev=>{
     case "diet":startDiet();break;
     case "report":openReport();break;
     case "swap":swapModal(+b.dataset.d,+b.dataset.m);break;
+    case "recipe":recipeModal(+b.dataset.d,+b.dataset.m);break;
     case "swapdo":swapDo(+b.dataset.d,+b.dataset.m,+b.dataset.j);break;
     case "check":checkModal();break;
     case "dietoff":ask("Tornare al menu standard? La tua dieta su misura verrà cancellata.","Torna allo standard",()=>{S.diet=null;S.spesa={};save();render()});break;
@@ -1150,7 +1255,7 @@ function applyRemote(snap){
 
 /* =============== RENDER =============== */
 function upgradeDiet(){
-  if(S.diet&&S.diet.a&&(!S.diet.clin||!S.diet.calc||S.diet.calc.fat==null)){
+  if(S.diet&&S.diet.a&&(!S.diet.clin||!S.diet.calc||S.diet.calc.fat==null||!S.diet.plan||!S.diet.plan[0].nm)){
     try{S.diet=buildDiet(Object.assign({salute:[],farmaci:[],storia:"ok",diete:"prima",pranzo:"casa",fame:"no",fuori:"raro",alcol:"no",sonno:"medio",budget:"medio",escl:[],pref:{}},S.diet.a));S.spesa={};save()}catch(e){}
   }
 }
