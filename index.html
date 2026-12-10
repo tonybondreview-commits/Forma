@@ -277,6 +277,7 @@ const PHRASES=[
 
 /* =============== STATO =============== */
 const KEY="forma-v1";
+const FRESH=(()=>{try{return !localStorage.getItem(KEY)}catch(e){return true}})();
 const DEF={settings:{start:93,target:77,height:174,kcal:1750,steps:9000,water:8,startDate:null,why:"",seen:[]},days:{},spesa:{}};
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -286,7 +287,12 @@ const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.t
 const todayKey=()=>iso(new Date());
 if(!S.settings.startDate)S.settings.startDate=todayKey();
 let DB=null,COL=null,synced={},syncT=null,syncing=false,dbState="locale";
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync()}
+/* ponte con l'app iPhone */
+function isNative(){return !!(window.FORMA_NATIVE&&window.ReactNativeWebView)}
+function nat(m){if(isNative())try{window.ReactNativeWebView.postMessage(JSON.stringify(m))}catch(e){}}
+function haptic(k){nat({t:"haptic",k:k||"light"})}
+var bkT=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}scheduleSync();if(isNative()){clearTimeout(bkT);bkT=setTimeout(()=>nat({t:"backup",data:JSON.stringify(S)}),1500)}}
 
 /* =============== UTILITY =============== */
 const $=s=>document.querySelector(s);
@@ -362,7 +368,7 @@ function earned(){const L=S.settings.start-lastWeight();return BADGES.filter(b=>
 function checkBadges(){
   if($("#modal").classList.contains("show")||$("#wo").classList.contains("show"))return;
   const seen=S.settings.seen||[];const fresh=earned().filter(id=>!seen.includes(id));if(!fresh.length)return;
-  S.settings.seen=seen.concat(fresh);save();
+  S.settings.seen=seen.concat(fresh);haptic("success");save();
   const bs=BADGES.filter(b=>fresh.includes(b.id));
   $("#mbox").innerHTML=`<div style="text-align:center"><div class="badges" style="grid-template-columns:repeat(${Math.min(bs.length,3)},minmax(0,1fr));margin:0 0 10px">${bs.map(b=>`<div class="badge ok"><i>${b.l}</i></div>`).join("")}</div><h2>${bs.length>1?"Nuovi traguardi!":"Nuovo traguardo!"}</h2><p class="sub">${bs.map(b=>b.n).join(" · ")}</p><button class="btn full" data-act="close">Continua così</button></div>`;
   $("#modal").classList.add("show");
@@ -483,7 +489,7 @@ function startWorkout(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   $("#wo").classList.add("show");document.body.style.overflow="hidden";drawWO();
 }
-function woNext(){clearInterval(tick);W.end=null;W.left=null;W.i++;const st=W.steps[W.i];if(st.k==="rest")startTimer(st.sec);if(st.k==="done")finishWO(false);drawWO()}
+function woNext(){haptic();clearInterval(tick);W.end=null;W.left=null;W.i++;const st=W.steps[W.i];if(st.k==="rest")startTimer(st.sec);if(st.k==="done")finishWO(false);drawWO()}
 function startTimer(sec){W.end=Date.now()+sec*1000;W.total=sec;clearInterval(tick);tick=setInterval(()=>{const l=Math.max(0,Math.ceil((W.end-Date.now())/1000));if(l!==W.left){W.left=l;updTimer()}if(l<=0){clearInterval(tick);beep();const st=W.steps[W.i];if(st.k==="rest")woNext();else{W.end=null;W.fin=true;drawWO()}}},200)}
 const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 function updTimer(){const e=$("#tt"),c=$("#tc");if(e)e.textContent=mmss(W.left);if(c)c.setAttribute("stroke-dasharray",`${(W.left/W.total)*100} 100`)}
@@ -510,7 +516,7 @@ function drawWO(){
   $("#wo").innerHTML=`<div class="row sp"><button class="icon" data-wo="quit" aria-label="Esci">${IC.x}</button><span class="sub num">${Math.min(W.i+1,W.steps.length)} / ${W.steps.length}</span></div><div class="prog"><i style="width:${pct}%"></i></div><div class="stage">${body}</div><div class="acts">${acts}</div>`;
   W.fin=W.fin&&W.end==null?W.fin:false;
 }
-function finishWO(){const r=rec(todayKey(),true);r.allen=W.t;save()}
+function finishWO(){const r=rec(todayKey(),true);r.allen=W.t;haptic("success");save()}
 function closeWO(){clearInterval(tick);W=null;$("#wo").classList.remove("show");document.body.style.overflow="";render()}
 $("#wo").addEventListener("click",ev=>{
   const b=ev.target.closest("[data-wo]");if(!b||!W)return;const a=b.dataset.wo;
@@ -528,7 +534,7 @@ function viewCibo(){
   const promo=dp?`<section class="dietcard"><h2>La tua dieta su misura</h2><p>${fmt0(dc.kcal)} kcal e ${dc.prot} g di proteine al giorno · creata il ${shortDate(S.diet.created)}</p><div class="row"><button data-act="report">Il tuo piano spiegato</button><button class="ghost" data-act="diet">Rifai le domande</button><button class="ghost" data-act="dietoff">Menu standard</button></div></section>`
    :`<section class="dietcard"><h2>Crea la tua dieta su misura</h2><p>Rispondi a qualche domanda su di te e su cosa ti piace: preparo calorie, porzioni, menu di 7 giorni e lista della spesa.</p><button data-act="diet">Inizia</button></section>`;
   if(ciboSeg==="menu"){const d=(dp||MENU)[menuDay];
-  return `${head("Cibo",dp?"Il tuo menu personale":"Circa 1.650–1.800 kcal al giorno")}${promo}${seg}
+  return `${head("Cibo",dp?"Il tuo menu personale":"Menu di esempio, porzioni indicative")}${promo}${seg}
   <div class="days">${MENU.map((x,i)=>`<button class="${i===menuDay?"on":""}" data-act="mday" data-i="${i}">${x.g}</button>`).join("")}</div>
   <section class="card"><div class="row sp" style="margin-bottom:8px"><h2>${d.g}</h2>${d.k?`<span class="sub">≈ ${fmt0(d.k)} kcal · ${d.p} g prot.</span>`:""}</div><div class="list">${d.m.map((m,i)=>!m?"":`<div style="cursor:default"><div style="flex:1;min-width:0"><div class="tag">${MEALS[i]}</div>${mealBody(d,i,menuDay,true)}</div></div>`).join("")}</div></section>
   <section class="card"><h2>Le regole fisse</h2><ol class="guide">
@@ -541,7 +547,7 @@ function viewCibo(){
   const tot=SP.reduce((a,c)=>a+c.i.length,0),done=Object.values(S.spesa).filter(Boolean).length;
   return `${head("Cibo",`Spesa per 7 giorni · ${done} di ${tot} presi`)}${promo}${seg}
   ${SP.map((c,ci)=>`<section class="card"><h2 style="margin-bottom:6px">${c.c}</h2>${c.i.map((it,ii)=>{const id=ci+"-"+ii;return `<div class="item ${S.spesa[id]?"on":""}" data-act="spesa" data-id="${id}" role="checkbox" aria-checked="${!!S.spesa[id]}"><div class="chk"></div><span class="d">${it[0]}</span><span class="q">${it[1]}</span></div>`}).join("")}</section>`).join("")}
-  <button class="soft full btn" data-act="resetspesa" style="width:100%">Nuova settimana: togli tutte le spunte</button>`;
+  <button class="btn full" data-act="sharespesa" style="width:100%;margin-bottom:10px">Condividi la lista</button><button class="soft full btn" data-act="resetspesa" style="width:100%">Nuova settimana: togli tutte le spunte</button>`;
 }
 
 /* =============== PROGRESSI =============== */
@@ -628,6 +634,7 @@ function viewImpostazioni(){
   <section class="card"><h2>Incolla dati o un backup</h2>
     <textarea id="paste" style="margin-top:10px" placeholder='{"data":"2026-12-10","passi":8432,"kcal":410}'></textarea>
     <button class="btn" data-act="pasteimp" style="margin-top:10px">Importa</button></section>
+  ${remindersCard()}
   <section class="card"><h2>Salvataggio</h2>
     <p class="sub" id="syncInfo" style="margin:6px 0 12px">${syncText()}</p>
     <button class="soft btn" data-act="copybk">Copia backup</button>
@@ -665,6 +672,33 @@ window.formaHealth=function(p){
   if(p.manuale)toast(n?"Dati aggiornati da Salute":"Già tutto aggiornato");
   if(n&&!W){const a=document.activeElement;if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")))render()}
 };
+
+window.formaRestore=function(txt){
+  try{const j=JSON.parse(txt);if(!j||!j.days||!j.settings)return;
+    if(Object.keys(S.days).length||S.diet)return;
+    S=j;S.settings=Object.assign({},DEF.settings,S.settings||{});S.days=S.days||{};S.spesa=S.spesa||{};save();render();toast("Dati ripristinati dalla copia sul telefono")}catch(e){}
+};
+window.formaNative=function(r){
+  if(!r)return;
+  if(r.t==="reminders")toast(r.ok?"Promemoria aggiornati":"Notifiche non consentite: attivale in Impostazioni iPhone → Forma");
+  if(r.t==="weight"&&r.ok)toast("Peso salvato anche in Salute");
+};
+const REMS=[["peso","Pesata","Lunedì, mercoledì e venerdì","07:30"],["acqua","Acqua","Alle 10:30, 15:00 e 18:00",null],["allen","Allenamento","Lunedì, mercoledì e venerdì","18:30"],["check","Controllo settimanale","Il lunedì","09:00"]];
+function remindersCard(){
+  const rem=S.settings.rem||{};
+  if(!NATIVE)return `<section class="card"><h2>Promemoria</h2><p class="sub" style="margin:6px 0 0">Le notifiche di promemoria funzionano nell'app per iPhone.</p></section>`;
+  return `<section class="card"><h2>Promemoria</h2><p class="sub" style="margin:6px 0 4px">Notifiche sul telefono, anche ad app chiusa.</p>
+  ${REMS.map(([k,l,s,t])=>{const on=!!(rem[k]&&rem[k].on);return `<div class="item" style="cursor:default"><div style="flex:1;min-width:0"><b>${l}</b><div class="sub" style="font-size:14px">${s}</div></div>
+    ${t?`<input type="time" value="${esc((rem[k]&&rem[k].t)||t)}" data-rem="${k}" style="width:96px;padding:8px" aria-label="Orario ${l}">`:""}
+    <button class="${on?"btn":"soft"}" data-act="remtoggle" data-k="${k}" style="min-width:64px;padding:10px 12px" aria-pressed="${on}">${on?"Sì":"No"}</button></div>`}).join("")}</section>`;
+}
+function shareSpesa(){
+  const SP=dietPlan()?S.diet.spesa:SPESA;let txt="Lista della spesa (Forma)\n";
+  SP.forEach((c,ci)=>{const rows=c.i.filter((it,ii)=>!S.spesa[(dietPlan()?"":"")+ci+"-"+ii]).map(it=>`- ${it[0]}: ${it[1]}`);if(rows.length)txt+=`\n${c.c}\n${rows.join("\n")}\n`});
+  if(NATIVE)nat({t:"share",text:txt});
+  else if(navigator.share)navigator.share({text:txt}).catch(()=>{});
+  else navigator.clipboard.writeText(txt).then(()=>toast("Lista copiata")).catch(()=>toast("Copia non riuscita"));
+}
 
 /* =============== FINESTRE =============== */
 function closeModal(){$("#modal").classList.remove("show")}
@@ -761,14 +795,19 @@ function dietCalc(a){
 function clinical(a){
   const S2=a.salute||[],F=a.farmaci||[],out=[];
   if(S2.includes("grav"))out.push(["stop","In gravidanza e allattamento non si fa una dieta ipocalorica fai da te: il fabbisogno aumenta e va seguito dal ginecologo o da un nutrizionista. Per questo non preparo un piano dimagrante."]);
-  if(S2.includes("dm")||F.includes("fdm"))out.push(["alta","Diabete o glicemia alta: con farmaci per la glicemia, mangiare meno può causare ipoglicemie. Mostra il piano al tuo medico prima di iniziare e controlla la glicemia più spesso nelle prime settimane. Ho distribuito i carboidrati in modo regolare tra i pasti, preferendo cereali integrali e legumi, e la frutta è sempre intera, mai in succo."]);
-  if(S2.includes("ren"))out.push(["alta","Reni: con una malattia renale le proteine vanno decise dal nefrologo. Ho abbassato le proteine a 0,8 g per kg. Non seguire il piano senza il suo via libera."]);
+  if(S2.includes("dm")||F.includes("fdm"))out.push(["alta","Diabete o glicemia alta: perdere peso di solito migliora la glicemia, ma se prendi insulina o pastiglie che abbassano lo zucchero, mangiare meno può causare ipoglicemie e la terapia potrebbe andare ridotta. Mostra il piano al tuo medico prima di iniziare e misura la glicemia più spesso nelle prime settimane. Il piano distribuisce già i carboidrati in tutti i pasti, con cereali integrali, legumi e frutta intera."]);
+  if(S2.includes("ren"))out.push(["stop","Con una malattia renale la dieta va costruita dal nefrologo o da un dietista: oltre alle proteine contano potassio, fosforo, sodio e liquidi, che dipendono dallo stadio della malattia e dagli esami. Un piano automatico rischierebbe di farti male, per questo non lo preparo. Puoi comunque usare Forma per peso, passi e allenamento."]);
   if(a.storia==="dca")out.push(["alta","Rapporto difficile con il cibo: ti consiglio di farti seguire da uno specialista dei disturbi alimentari, anche solo per qualche incontro. Ho impostato un ritmo più lento, il controllo settimanale non toglierà mai calorie, e nell'app non vedrai i “giorni perfetti”."]);
   if(S2.includes("feg"))out.push(["media","Fegato: perdere il 7–10% del peso in modo graduale migliora il fegato grasso. Limita l'alcol al minimo e fai ricontrollare le transaminasi dopo 3 mesi."]);
   if(S2.includes("pa")||F.includes("fpa"))out.push(["media","Pressione: il sale al massimo 5 g al giorno (un cucchiaino raso, contando quello già nei cibi). Dimagrendo la pressione può scendere: se prendi farmaci misurala più spesso e parlane con il medico."]);
   if(S2.includes("tir")||F.includes("ftir"))out.push(["media","Tiroide: se prendi la levotiroxina, prendila a digiuno 30–60 minuti prima della colazione, lontano da caffè, latte, soia e integratori di ferro o calcio."]);
   if(S2.includes("col"))out.push(["bassa","Colesterolo e trigliceridi: nel piano ci sono già pesce 2–3 volte a settimana, legumi, avena e olio d'oliva. Limita salumi grassi, formaggi stagionati, dolci e alcol."]);
   if(S2.includes("gi"))out.push(["media","Reflusso e stomaco: pasti più piccoli, cena almeno 2–3 ore prima di dormire. Se ti danno fastidio, riduci caffè, alcol, fritti, pomodoro e menta."]);
+  const bmi0=+a.peso/((+a.altezza/100)**2);
+  if(+a.eta>=65)out.push(["media","Oltre i 65 anni dimagrendo si perde più facilmente muscolo: proteine in ogni pasto, allenamento con i pesi e un ritmo non più veloce di mezzo chilo a settimana. Parlane con il medico prima di iniziare."]);
+  if(bmi0>=40)out.push(["media","Con un BMI di 40 o più è consigliato un percorso seguito dal medico o da un centro per l'obesità: ci sono controlli e cure che un'app non può sostituire."]);
+  if(a.stile==="veg")out.push(["bassa","Alimentazione vegetariana: uova e latticini coprono di solito la vitamina B12. Se ne mangi pochi, chiedi al medico di controllarla, insieme al ferro."]);
+  if((a.escl||[]).includes("lat"))out.push(["bassa","Senza lattosio: latte e yogurt delattosati hanno lo stesso calcio di quelli normali, quindi tienili nel piano."]);
   if(F.includes("falt"))out.push(["media","Farmaci: alcuni influiscono su appetito, peso e assorbimento. Chiedi al medico se ci sono attenzioni particolari."]);
   return out;
 }
@@ -848,7 +887,7 @@ function buildDiet(a){
   const SNK=[
     ()=>MO(`Yogurt greco 0%${L} 170 g`,100,17,0,[["Yogurt greco 0%"+L,170,"Uova e latticini","vas"]]),
     ()=>MO(`Fiocchi di latte${L} 150 g`,150,18,6.5,[["Fiocchi di latte"+L,150,"Uova e latticini"]]),
-    ()=>allowed("bresaola",a)?MO("2 gallette di riso + bresaola 40 g",135,14,1.8,[["Gallette di riso",20,"Cereali e pane"],["Bresaola",40,"Carne e pesce"]]):null,
+    ()=>allowed("uova",a)?MO("1 uovo sodo + 2 gallette di riso",153,8,5.9,[["Uova",60,"Uova e latticini","pz"],["Gallette di riso",20,"Cereali e pane"]],{n:"Uovo sodo e gallette",r:["Cuoci l'uovo in acqua bollente per 9 minuti, poi raffreddalo sotto l'acqua fredda.","Sguscialo e mangialo con le gallette e un pizzico di sale e pepe."],mn:10}):null,
     pk=>{const f=pk.fr()||"mela";return MO(`Grana 20 g + ${lc(FD[f].n)} 150 g`,78+fruitK(f),7,5.6,[["Grana",20,"Uova e latticini"],[FD[f].n,150,"Frutta"]])}];
   const snack=(i,pk,boost)=>{let o=null;for(let j=0;j<4&&!o;j++)o=SNK[(i+j)%4](pk);if(boost){const f=pk.fr()||"mela";o=MO(o.t+` + ${lc(FD[f].n)} 150 g`,o.k+fruitK(f),o.p+1,o.f,[...o.it,[FD[f].n,150,"Frutta"]])}return o};
   const morning=(d,pk)=>{const f=pk.fr()||"mela";if(!NUT&&d%2===0)return MO(`${FD[f].n} 150 g + mandorle 15 g`,fruitK(f)+90,3,7.5,[[FD[f].n,150,"Frutta"],["Mandorle o noci",15,"Dispensa"]]);return MO(`${FD[f].n} 200 g`,FD[f].k*2,1,.4,[[FD[f].n,200,"Frutta"]])};
@@ -883,7 +922,7 @@ function buildDiet(a){
     const put=(i,o)=>{m[i]=o.t;it[i]=o.it;mk[i]={k:o.k,p:o.p,f:o.f};nm[i]=o.n||null;rc[i]=o.r||null;mn[i]=o.mn||null;no[i]=o.no||null;K+=o.k;PR+=o.p;FA+=o.f};
     const cType=a.col==="mista"?(d%2?"salata":"dolce"):a.col;let skipSp=false;
     if(cType==="no"){m[0]="Caffè o tè senza zucchero";const B=T*(share[0]+(share[1]||0.08));const f=MAIN.fr()||"mela";const o=breakfast("dolce",B,f,0);o.t="Seconda colazione: "+lc(o.t.replace(". Caffè",""));o.n="Seconda colazione: "+lc(o.n||"");put(1,o);skipSp=true}
-    else{const B=T*share[0];const o=breakfast(cType,B,MAIN.fr()||"mela",d%3);put(0,o);
+    else{const B=T*share[0];const bv=(d%3===1&&d!==1)?0:d%3;const o=breakfast(cType,B,MAIN.fr()||"mela",bv);put(0,o);
       alt[0]=[breakfast(cType,B,ALT.fr()||"mela",(d+1)%3),breakfast(cType==="dolce"?"salata":"dolce",B,ALT.fr()||"mela",d%2?0:2)].filter(x=>x.t!==o.t)}
     if(share[1]&&!skipSp){put(1,morning(d,MAIN));alt[1]=[morning(d+1,ALT),MO("Yogurt greco 0%"+L+" 125 g",70,12,0,[["Yogurt greco 0%"+L,125,"Uova e latticini","vas"]])]}
     if(share[3]&&C.renal){const f=MAIN.fr()||"mela";put(3,MO(`${FD[f].n} 150 g + 2 gallette di riso`,fruitK(f)+76,2,.6,[[FD[f].n,150,"Frutta"],["Gallette di riso",20,"Cereali e pane"]]))}
@@ -900,6 +939,10 @@ function buildDiet(a){
   const D={a:JSON.parse(JSON.stringify(a)),calc:C,plan:days,created:todayKey(),gentle:C.gentle,clin:clinical(a),tips:adviceList(a,C)};
   D.spesa=spesaFrom(days);return D;
 }
+const FIB={"Pasta integrale":7,"Pasta di legumi":10,"Riso basmati":1.5,"Farro":7,"Orzo perlato":9,"Quinoa":7,"Cous cous integrale":6,"Patate":1.8,"Pane integrale":6.5,"Pane senza glutine":4,"Fiocchi d'avena":10,"Fette biscottate":7,"Gallette di riso":2,"Ceci cotti":6,"Lenticchie cotte":7.5,"Fagioli cannellini cotti":6,"Tofu":1,"Mandorle o noci":11,"Pomodorini":1.2,
+"Zucchine":1.2,"Insalata mista":1.5,"Spinaci":2.2,"Broccoli":3,"Fagiolini":3,"Pomodori":1.2,"Peperoni":2,"Melanzane":2.5,"Carote":3,"Cavolfiore":2.4,"Finocchi":2.2,"Funghi":2.3,"Carciofi":5,"Cavolo nero":3.6,"Zucca":1.5,"Bietole":1.5,
+"Mela":2.1,"Pera":3,"Arancia":2,"Mandarini":1.7,"Kiwi":2.5,"Banana":1.8,"Frutti di bosco":4,"Ananas":1.2,"Uva":0.9,"Cachi":2.5};
+function fibraDi(items){let f=0;(items||[]).forEach(arr=>(arr||[]).forEach(([n,g])=>{const k=String(n).replace(/ senza (lattosio|glutine)$/,"");f+=g*(FIB[k]??FIB[n]??0)/100}));return Math.round(f)}
 function spesaFrom(days){
   const shop={};days.forEach(d=>(d.it||[]).forEach(arr=>(arr||[]).forEach(([n,g,cat,unit])=>{shop[n]=shop[n]||{g:0,cat,unit};shop[n].g+=g})));
   const cats=["Carne e pesce","Legumi e tofu","Uova e latticini","Cereali e pane","Verdura","Frutta","Dispensa"];
@@ -1074,7 +1117,7 @@ function recipeModal(di,mi){
 function openReport(){
   const D=S.diet;if(!D)return;const C=D.calc,a=D.a,pl=D.plan;
   const avg=k=>Math.round(pl.reduce((s,d)=>s+(d[k]||0),0)/7);
-  const mk=avg("k"),mp=avg("p"),mf=avg("f"),mc=Math.round((mk-mp*4-mf*9)/4);
+  const mk=avg("k"),mp=avg("p"),mf=avg("f"),mc=Math.round((mk-mp*4-mf*9)/4);const fib=Math.round(pl.reduce((s,d)=>s+fibraDi(d.it),0)/7);
   const pct=(x,t)=>Math.round(x/t*100);
   const sx=a.sesso==="f"?"− 161":"+ 5";
   const E=equivalences(a);
@@ -1089,15 +1132,15 @@ function openReport(){
     ${row("= Consumo totale (TDEE)",fmt0(C.tdee)+" kcal",`${fmt0(C.bmr)} × ${fmt(C.act,3).replace(/0+$/,"")}, arrotondato. È una stima: l'errore tipico è ±10%.`)}
     ${row("− Deficit",fmt0(C.deficit)+" kcal",C.adj?`Comprende ${C.adj>0?"+":""}${C.adj} kcal decise nei controlli settimanali.`:"")}
     ${row("= Obiettivo giornaliero",fmt0(C.kcal)+" kcal",C.capped?`Non scendo sotto ${fmt0(C.floor)} kcal per coprire i nutrienti.`:"")}
-    ${row("Calo atteso",`${fmt(C.kgSett,2)} kg/settimana`,`${fmt0(C.deficit)} kcal × 7 giorni ÷ 7.700 kcal per kg di grasso ≈ ${fmt(C.kgSett,2)} kg. Nelle prime 2 settimane scendi di più per l'acqua, poi il calo rallenta: è normale.`)}`)}
+    ${row("Calo atteso",`${fmt(C.kgSett,2)} kg/settimana`,`${fmt0(C.deficit)} kcal × 7 giorni ÷ 7.700 kcal per kg di grasso ≈ ${fmt(C.kgSett,2)} kg. Nelle prime 2 settimane scendi di più per l'acqua. Poi il calo rallenta: la regola dei 7.700 kcal sovrastima il calo sul lungo periodo, perché dimagrendo il corpo consuma un po' meno. Per questo ci sono i controlli settimanali.`)}`)}
   ${sec("2. Come sono divise le calorie",`
     <table class="hist"><tr><th></th><th>Grammi</th><th>kcal</th><th>%</th></tr>
     <tr><td>Proteine</td><td>${C.prot} g</td><td>${fmt0(C.prot*4)}</td><td>${pct(C.prot*4,C.kcal)}%</td></tr>
     <tr><td>Grassi</td><td>${C.fat} g</td><td>${fmt0(C.fat*9)}</td><td>${pct(C.fat*9,C.kcal)}%</td></tr>
     <tr><td>Carboidrati</td><td>${C.cho} g</td><td>${fmt0(C.cho*4)}</td><td>${pct(C.cho*4,C.kcal)}%</td></tr>
-    <tr><td><b>Totale</b></td><td></td><td><b>${fmt0(C.prot*4+C.fat*9+C.cho*4)}</b></td><td>100%</td></tr></table>
+    <tr><td><b>Totale</b></td><td></td><td><b>${fmt0(C.prot*4+C.fat*9+C.cho*4)}</b></td><td>100%</td></tr></table>${pct(C.cho*4,C.kcal)<45?`<p class="note">I carboidrati sono al ${pct(C.cho*4,C.kcal)}%, un po' sotto il 45–60% indicato dai LARN per la popolazione: è una scelta comune nelle diete dimagranti, per lasciare spazio alle proteine senza superare le calorie.</p>`:""}
     <p class="note">Proteine: ${fmt(C.protPerKg)} g per kg di ${+a.obiettivo<+a.peso?"peso obiettivo":"peso"}${C.renal?" (ridotte per i reni)":", per proteggere il muscolo in deficit"}. Grassi: 28% delle calorie, soprattutto olio d'oliva, pesce e frutta secca. Carboidrati: il resto, da cereali integrali, legumi, frutta e verdura.</p>
-    <p class="note"><b>Il tuo menu in media:</b> ${fmt0(mk)} kcal · ${mp} g proteine · ${mf} g grassi · ${mc} g carboidrati. Le grammature sono arrotondate a 5–10 g, quindi un giorno può scostarsi del 5–10% dall'obiettivo: conta la media della settimana.${mp<C.prot-10?` Le proteine del menu restano un po' sotto l'obiettivo: puoi aggiungere 1 yogurt greco al giorno.`:""}${mp>C.prot+10?` Il menu contiene più proteine dell'obiettivo (${mp} g contro ${C.prot} g)${C.renal?": con una malattia renale fallo ricalibrare dal nefrologo prima di seguirlo":""}.`:""}</p>`)}
+    <p class="note"><b>Il tuo menu in media:</b> ${fmt0(mk)} kcal · ${mp} g proteine · ${mf} g grassi · ${mc} g carboidrati · circa ${fib} g di fibra (i LARN consigliano almeno 25 g${fib<25?": aggiungi verdura o un frutto":", obiettivo raggiunto"}). Le grammature sono arrotondate a 5–10 g, quindi un giorno può scostarsi del 5–10% dall'obiettivo: conta la media della settimana.${mp<C.prot-10?` Le proteine del menu restano un po' sotto l'obiettivo: puoi aggiungere 1 yogurt greco al giorno.`:""}${mp>C.prot+10?` Il menu contiene più proteine dell'obiettivo (${mp} g contro ${C.prot} g)${C.renal?": con una malattia renale fallo ricalibrare dal nefrologo prima di seguirlo":""}.`:""}</p>`)}
   ${sec("3. I consigli per te",D.tips.map(t=>`<div class="tip">${t}</div>`).join(""))}
   ${sec("4. Equivalenze per sostituire",`<p class="note" style="margin-top:0">Ogni riga vale circa lo stesso: usala quando cambi un alimento.</p>
     <h3 class="h3">Carboidrati (come 80 g di pasta integrale, circa 270 kcal)</h3>${E.carbs.map(c=>row(c[0],c[1]+" g")).join("")}
@@ -1193,9 +1236,9 @@ document.addEventListener("click",async ev=>{
     case "back":go("oggi");break;
     case "day":cur=addDays(cur,+b.dataset.n);if(cur>todayKey())cur=todayKey();render();break;
     case "today":cur=todayKey();render();break;
-    case "import":if(NATIVE){window.ReactNativeWebView.postMessage("forma:sync");toast("Leggo i dati da Salute…")}else importClipboard();break;
-    case "meal":{const x=r();x.pasti=x.pasti||[];x.pasti[+b.dataset.i]=!x.pasti[+b.dataset.i];save();render();break}
-    case "water":{const x=r(),n=+b.dataset.n;x.acqua=x.acqua===n?n-1:n;save();render();break}
+    case "import":if(NATIVE){nat({t:"sync"});toast("Leggo i dati da Salute…")}else importClipboard();break;
+    case "meal":{const x=r();x.pasti=x.pasti||[];x.pasti[+b.dataset.i]=!x.pasti[+b.dataset.i];if(x.pasti[+b.dataset.i])haptic();save();render();break}
+    case "water":{const x=r(),n=+b.dataset.n;x.acqua=x.acqua===n?n-1:n;haptic();save();render();break}
     case "startwo":startWorkout();break;
     case "markwo":ask(`Segnare l'allenamento ${nextType()} come fatto oggi?`,"Segna",()=>{rec(todayKey(),true).allen=nextType();save();toast("Allenamento segnato");render()});break;
     case "seg":ciboSeg=b.dataset.v;render();break;
@@ -1203,6 +1246,8 @@ document.addEventListener("click",async ev=>{
     case "spesa":S.spesa[b.dataset.id]=!S.spesa[b.dataset.id];save();render();break;
     case "resetspesa":ask("Togliere tutte le spunte dalla lista della spesa?","Togli spunte",()=>{S.spesa={};save();render()});break;
     case "why":whyModal();break;
+    case "sharespesa":shareSpesa();break;
+    case "remtoggle":{const k=b.dataset.k;const rem=S.settings.rem=S.settings.rem||{};rem[k]=Object.assign({},rem[k],{on:!(rem[k]&&rem[k].on)});save();nat({t:"reminders",rem});render();break}
     case "diet":startDiet();break;
     case "report":openReport();break;
     case "swap":swapModal(+b.dataset.d,+b.dataset.m);break;
@@ -1224,7 +1269,8 @@ document.addEventListener("click",async ev=>{
 });
 document.addEventListener("change",ev=>{
   const e=ev.target;
-  if(e.dataset.set){const x=rec(cur,true),n=num(e.value),f=e.dataset.set;if(n==null)delete x[f];else x[f]=n;save();render();if(f==="peso"&&n)toast("Peso salvato")}
+  if(e.dataset.set){const x=rec(cur,true),n=num(e.value),f=e.dataset.set;if(n==null)delete x[f];else x[f]=n;save();setTimeout(render,300);if(f==="peso"&&n){toast("Peso salvato");nat({t:"weight",kg:n,date:cur})}}
+  else if(e.dataset.rem){const k=e.dataset.rem;const rem=S.settings.rem=S.settings.rem||{};rem[k]=Object.assign({},rem[k],{t:e.value});save();if(rem[k].on)nat({t:"reminders",rem})}
   else if(e.dataset.s){const k=e.dataset.s;if(k==="startDate"){if(e.value)S.settings.startDate=e.value}else{const n=num(e.value);if(n!=null&&n>0)S.settings[k]=n}save()}
 });
 
@@ -1271,6 +1317,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab==="oggi"&&cur!==todayKey()&&!S.days[cur]){cur=todayKey();render()}});
 window.__forma={buildDiet,dietCalc,startDiet,openReport,weeklyAdvice,checkModal,get S(){return S},save,render,go,importText,startWorkout,iso};
 render();
+if(isNative()&&FRESH)nat({t:"restore?"});
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 }
 </script>

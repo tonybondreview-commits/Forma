@@ -1,22 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { WebView as WebViewBase, type WebViewMessageEvent } from 'react-native-webview';
 import type { ComponentType } from 'react';
-
-// I tipi di react-native-webview 14 non sono compatibili con @types/react 19.3: il componente funziona, si tipizza a mano.
-const WebView = WebViewBase as unknown as ComponentType<any>;
-type WebViewRef = { injectJavaScript: (js: string) => void };
+import { ActivityIndicator, AppState, Platform, Share, StatusBar, StyleSheet, Text, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { WebView as WebViewBase, type WebViewMessageEvent } from 'react-native-webview';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import * as Haptics from 'expo-haptics';
 import {
   isHealthDataAvailable,
   queryCategorySamples,
   queryQuantitySamples,
   queryStatisticsCollectionForQuantity,
   requestAuthorization,
+  saveQuantitySample,
 } from '@kingstinct/react-native-healthkit';
+
+// I tipi di react-native-webview 14 non sono compatibili con @types/react 19.3: il componente funziona, si tipizza a mano.
+const WebView = WebViewBase as unknown as ComponentType<any>;
+type WebViewRef = { injectJavaScript: (js: string) => void; reload: () => void };
 
 // La webapp Forma su GitHub Pages: ogni aggiornamento pubblicato arriva qui senza ricompilare.
 const APP_URL = 'https://tonybondreview-commits.github.io/forma/';
-const GIORNI = 14; // quanti giorni sincronizzare ogni volta
+const GIORNI = 14; // quanti giorni sincronizzare da Salute ogni volta
+const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
+const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
 
 const STEPS = 'HKQuantityTypeIdentifierStepCount';
 const ENERGY = 'HKQuantityTypeIdentifierActiveEnergyBurned';
@@ -24,7 +30,19 @@ const DISTANCE = 'HKQuantityTypeIdentifierDistanceWalkingRunning';
 const WEIGHT = 'HKQuantityTypeIdentifierBodyMass';
 const SLEEP = 'HKCategoryTypeIdentifierSleepAnalysis';
 
+// Le notifiche arrivano anche con l'app aperta
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
 type Giorno = { data: string; passi?: number; kcal?: number; km?: number; peso?: number; sonno?: number };
+type Promemoria = { on?: boolean; t?: string };
+type Reminders = { peso?: Promemoria; acqua?: Promemoria; allen?: Promemoria; check?: Promemoria };
 
 // Data locale in formato aaaa-mm-gg
 const chiave = (d: Date) => {
@@ -41,7 +59,7 @@ const inizioGiorno = (offset: number) => {
 let autorizzato = false;
 async function chiediPermessi() {
   if (autorizzato) return true;
-  const ok = await requestAuthorization({ toRead: [STEPS, ENERGY, DISTANCE, WEIGHT, SLEEP] });
+  const ok = await requestAuthorization({ toRead: [STEPS, ENERGY, DISTANCE, WEIGHT, SLEEP], toShare: [WEIGHT] } as any);
   autorizzato = !!ok;
   return autorizzato;
 }
@@ -125,11 +143,65 @@ async function leggiSalute(): Promise<Giorno[]> {
   return giorni;
 }
 
+// Salva in Salute il peso inserito in Forma (data aaaa-mm-gg; oggi = ora attuale, altri giorni = ore 8)
+async function salvaPeso(kg: number, data?: string) {
+  if (!(kg > 20 && kg < 400)) return false;
+  await chiediPermessi();
+  let quando = new Date();
+  if (data && data !== chiave(quando)) quando = new Date(`${data}T08:00:00`);
+  await saveQuantitySample(WEIGHT as any, 'kg', kg, quando, quando);
+  return true;
+}
+
+// Promemoria locali: tutto sul telefono, nessun server
+const ora = (t: string | undefined, def: string) => {
+  const [h, m] = (t || def).split(':').map((x) => parseInt(x, 10));
+  return { hour: isNaN(h) ? 8 : h, minute: isNaN(m) ? 0 : m };
+};
+async function impostaPromemoria(rem: Reminders) {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const attivi = Object.values(rem || {}).some((r) => r && r.on);
+  if (!attivi) return true;
+  const perm = await Notifications.requestPermissionsAsync();
+  if (!perm.granted) return false;
+  const W = Notifications.SchedulableTriggerInputTypes.WEEKLY;
+  const D = Notifications.SchedulableTriggerInputTypes.DAILY;
+  const lunMerVen = [2, 4, 6]; // 1 = domenica
+  const jobs: Promise<string>[] = [];
+  if (rem.peso?.on) {
+    const o = ora(rem.peso.t, '07:30');
+    for (const weekday of lunMerVen)
+      jobs.push(Notifications.scheduleNotificationAsync({ content: { title: 'Pesata', body: 'Al mattino, a digiuno, dopo il bagno: segna il peso in Forma.' }, trigger: { type: W, weekday, ...o } }));
+  }
+  if (rem.acqua?.on) {
+    for (const t of ['10:30', '15:00', '18:00'])
+      jobs.push(Notifications.scheduleNotificationAsync({ content: { title: 'Un bicchiere d’acqua', body: 'Bevi e segnalo in Forma.' }, trigger: { type: D, ...ora(t, t) } }));
+  }
+  if (rem.allen?.on) {
+    const o = ora(rem.allen.t, '18:30');
+    for (const weekday of lunMerVen)
+      jobs.push(Notifications.scheduleNotificationAsync({ content: { title: 'Allenamento', body: '30 minuti a casa: apri Forma e premi Inizia.' }, trigger: { type: W, weekday, ...o } }));
+  }
+  if (rem.check?.on) {
+    const o = ora(rem.check.t, '09:00');
+    jobs.push(Notifications.scheduleNotificationAsync({ content: { title: 'Controllo settimanale', body: 'Tre domande e vediamo come va la dieta.' }, trigger: { type: W, weekday: 2, ...o } }));
+  }
+  await Promise.all(jobs);
+  return true;
+}
+
 export default function App() {
   const web = useRef<WebViewRef>(null);
   const pronto = useRef(false);
   const inCorso = useRef(false);
+  const offline = useRef(false);
+  const scheme = useColorScheme();
+  const [source, setSource] = useState<any>({ uri: APP_URL });
   const [errore, setErrore] = useState(false);
+
+  const invia = useCallback((fn: string, payload: any) => {
+    web.current?.injectJavaScript(`window.${fn} && window.${fn}(${JSON.stringify(payload)}); true;`);
+  }, []);
 
   const sincronizza = useCallback(async (manuale: boolean) => {
     if (!pronto.current || inCorso.current || Platform.OS !== 'ios') return;
@@ -143,9 +215,8 @@ export default function App() {
       payload = { errore: String(e?.message || e), manuale };
     }
     inCorso.current = false;
-    const js = `window.formaHealth && window.formaHealth(${JSON.stringify(payload)}); true;`;
-    web.current?.injectJavaScript(js);
-  }, []);
+    invia('formaHealth', payload);
+  }, [invia]);
 
   // Sincronizza ogni volta che riapri l'app
   useEffect(() => {
@@ -155,16 +226,74 @@ export default function App() {
     return () => sub.remove();
   }, [sincronizza]);
 
-  const onMessage = (e: WebViewMessageEvent) => {
-    if (e.nativeEvent.data === 'forma:sync') sincronizza(true);
+  // Senza connessione: apre l'ultima versione salvata, con lo stesso indirizzo (così ritrova i dati)
+  const usaCopiaOffline = useCallback(async () => {
+    if (offline.current) return setErrore(true);
+    const html = await AsyncStorage.getItem(K_HTML).catch(() => null);
+    if (html) {
+      offline.current = true;
+      setSource({ html, baseUrl: APP_URL });
+    } else setErrore(true);
+  }, []);
+
+  const salvaCopiaOffline = useCallback(async () => {
+    if (offline.current) return;
+    try {
+      const r = await fetch(APP_URL, { headers: { 'Cache-Control': 'no-cache' } });
+      if (!r.ok) return;
+      const t = await r.text();
+      if (t.includes('<html') && t.includes('formaHealth')) await AsyncStorage.setItem(K_HTML, t);
+    } catch (e) {}
+  }, []);
+
+  const onMessage = async (e: WebViewMessageEvent) => {
+    const raw = e.nativeEvent.data;
+    if (raw === 'forma:sync') return sincronizza(true); // versioni precedenti della webapp
+    let m: any;
+    try { m = JSON.parse(raw); } catch { return; }
+    switch (m?.t) {
+      case 'sync':
+        return sincronizza(true);
+      case 'backup':
+        if (typeof m.data === 'string' && m.data.length > 2) AsyncStorage.setItem(K_BACKUP, m.data).catch(() => {});
+        return;
+      case 'restore?': {
+        const b = await AsyncStorage.getItem(K_BACKUP).catch(() => null);
+        if (b) invia('formaRestore', b);
+        return;
+      }
+      case 'weight':
+        try { invia('formaNative', { t: 'weight', ok: await salvaPeso(Number(m.kg), m.date) }); } catch { invia('formaNative', { t: 'weight', ok: false }); }
+        return;
+      case 'reminders':
+        try { invia('formaNative', { t: 'reminders', ok: await impostaPromemoria(m.rem || {}) }); } catch { invia('formaNative', { t: 'reminders', ok: false }); }
+        return;
+      case 'share':
+        Share.share({ message: String(m.text || '') }).catch(() => {});
+        return;
+      case 'haptic':
+        if (m.k === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        return;
+    }
   };
+
+  const scuro = scheme !== 'light';
 
   if (errore) {
     return (
       <View style={styles.center}>
+        <StatusBar barStyle="light-content" />
         <Text style={styles.title}>Nessuna connessione</Text>
-        <Text style={styles.sub}>Forma ha bisogno di internet la prima volta che si apre.</Text>
-        <TouchableOpacity style={styles.btn} onPress={() => setErrore(false)}>
+        <Text style={styles.sub}>La prima volta Forma ha bisogno di internet per scaricarsi. Dopo funziona anche offline.</Text>
+        <TouchableOpacity
+          style={styles.btn}
+          onPress={() => {
+            offline.current = false;
+            setSource({ uri: APP_URL });
+            setErrore(false);
+          }}
+        >
           <Text style={styles.btnTxt}>Riprova</Text>
         </TouchableOpacity>
       </View>
@@ -172,27 +301,34 @@ export default function App() {
   }
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f7' }]}>
+      <StatusBar barStyle={scuro ? 'light-content' : 'dark-content'} />
       <WebView
         ref={web}
-        source={{ uri: APP_URL }}
-        style={styles.root}
+        source={source}
+        style={[styles.root, { backgroundColor: scuro ? '#000' : '#f2f2f7' }]}
         originWhitelist={['*']}
-        injectedJavaScriptBeforeContentLoaded={'window.FORMA_NATIVE = true; true;'}
+        injectedJavaScriptBeforeContentLoaded={'window.FORMA_NATIVE = 2; true;'}
         onMessage={onMessage}
         onLoadEnd={() => {
           pronto.current = true;
           setTimeout(() => sincronizza(false), 600);
+          setTimeout(salvaCopiaOffline, 3000);
         }}
-        onError={() => setErrore(true)}
+        onError={usaCopiaOffline}
+        onHttpError={(ev: any) => {
+          if (ev?.nativeEvent?.statusCode >= 400) usaCopiaOffline();
+        }}
+        onContentProcessDidTerminate={() => web.current?.reload()}
         startInLoadingState
         renderLoading={() => (
-          <View style={styles.center}>
+          <View style={[styles.center, { backgroundColor: scuro ? '#000' : '#f2f2f7' }]}>
             <ActivityIndicator color="#30d158" size="large" />
           </View>
         )}
         allowsBackForwardNavigationGestures={false}
+        allowsLinkPreview={false}
+        keyboardDisplayRequiresUserAction={false}
         bounces={false}
         contentInsetAdjustmentBehavior="never"
         cacheEnabled
@@ -207,7 +343,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
+  root: { flex: 1 },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 32 },
   title: { color: '#fff', fontSize: 24, fontWeight: '800', marginBottom: 8 },
   sub: { color: '#98989f', fontSize: 16, textAlign: 'center', marginBottom: 24 },
