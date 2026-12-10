@@ -360,7 +360,7 @@ function viewOggi(){
       <div><span style="color:var(--b)">Acqua</span><b>${acqua}</b><small> / ${st.water} bicchieri</small></div>
     </div>
   </section>
-  <button class="btn full" data-act="import" style="margin:-4px 0 14px">Importa dati da Salute</button>
+  <button class="btn full" data-act="import" style="margin:-4px 0 14px">${NATIVE?"Aggiorna da Salute":"Importa dati da Salute"}</button>
 
   <section class="motiv"><q>${mo.phrase}</q>${mo.extra?`<p>${mo.extra}</p>`:""}</section>
 
@@ -576,7 +576,7 @@ function viewImpostazioni(){
       <label class="f">Bicchieri d'acqua<input type="number" inputmode="numeric" value="${st.water}" data-s="water"></label>
       <label class="f">Data di inizio<input type="date" value="${st.startDate}" data-s="startDate"></label>
     </div></section>
-  <section class="card"><h2>Collegare il Watch Fit 3</h2>
+  ${NATIVE?`<section class="card"><h2>Salute collegata</h2><p class="sub" style="margin:6px 0 0">Passi, calorie, distanza, sonno e peso arrivano da soli ogni volta che apri Forma. Se mancano: Impostazioni iPhone → Salute → Accesso ai dati e dispositivi → Forma, attiva tutto. In Huawei Health attiva la condivisione con Salute.</p></section>`:""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
     <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
     <ol class="guide">
       <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
@@ -612,6 +612,20 @@ function importText(t){
   cur=last;tab="oggi";render();return true;
 }
 
+/* =============== APP NATIVA (Salute) =============== */
+const NATIVE=!!(window.FORMA_NATIVE&&window.ReactNativeWebView);
+window.formaHealth=function(p){
+  if(!p)return;
+  if(p.errore){if(p.manuale)toast("Salute non disponibile: "+p.errore);return}
+  let n=0;
+  (p.giorni||[]).forEach(o=>{const k=parseDate(o.data);if(!k)return;const r=rec(k,true);
+    ["passi","kcal","km","sonno"].forEach(f=>{const v=num(o[f]);if(v!=null&&r[f]!==v){r[f]=v;n++}});
+    const w=num(o.peso);if(w!=null&&r.peso==null){r.peso=w;n++}});
+  if(n)save();
+  if(p.manuale)toast(n?"Dati aggiornati da Salute":"Già tutto aggiornato");
+  if(n&&!W){const a=document.activeElement;if(!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")))render()}
+};
+
 /* =============== FINESTRE =============== */
 function closeModal(){$("#modal").classList.remove("show")}
 let askFn=null;
@@ -631,7 +645,7 @@ document.addEventListener("click",async ev=>{
     case "back":go("oggi");break;
     case "day":cur=addDays(cur,+b.dataset.n);if(cur>todayKey())cur=todayKey();render();break;
     case "today":cur=todayKey();render();break;
-    case "import":importClipboard();break;
+    case "import":if(NATIVE){window.ReactNativeWebView.postMessage("forma:sync");toast("Leggo i dati da Salute…")}else importClipboard();break;
     case "meal":{const x=r();x.pasti=x.pasti||[];x.pasti[+b.dataset.i]=!x.pasti[+b.dataset.i];save();render();break}
     case "water":{const x=r(),n=+b.dataset.n;x.acqua=x.acqua===n?n-1:n;save();render();break}
     case "startwo":startWorkout();break;

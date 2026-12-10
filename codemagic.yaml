@@ -1,0 +1,21 @@
+workflows:
+  forma-ios:
+    name: Forma iPhone (ipa senza firma per sideload)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+    when:
+      changeset:
+        includes: ['ios-app/']
+    scripts:
+      - name: Compila Forma.ipa
+        script: ./ios-app/build-ipa.sh
+    artifacts:
+      - ios-app/dist/Forma.ipa
