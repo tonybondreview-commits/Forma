@@ -5,6 +5,7 @@ import { WebView as WebViewBase, type WebViewMessageEvent } from 'react-native-w
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { chiediPermessi, disponibile, leggiSalute, salvaPeso } from './salute';
 import { chiave } from './salute-comune';
 
@@ -18,7 +19,7 @@ const CANDIDATI = ['https://tonybondreview-commits.github.io/Forma/', 'https://t
 const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
-const VERSIONE = '1.3.3'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
+const VERSIONE = '1.4.0'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
 
 // Le notifiche arrivano anche con l'app aperta
 Notifications.setNotificationHandler({
@@ -72,6 +73,10 @@ async function impostaPromemoria(rem: Reminders) {
 
 export default function App() {
   const web = useRef<WebViewRef>(null);
+  // Scanner del codice a barre (diario alimentare)
+  const [scan, setScan] = useState(false);
+  const [permCam, chiediCam] = useCameraPermissions();
+  const letto = useRef(false);
   const pronto = useRef(false);
   const inCorso = useRef(false);
   const offline = useRef(false);
@@ -224,6 +229,14 @@ export default function App() {
       case 'reload':
         avvia();
         return;
+      case 'scan': {
+        letto.current = false;
+        (permCam?.granted ? Promise.resolve(permCam) : chiediCam()).then((r) => {
+          if (r?.granted) setScan(true);
+          else invia('formaNative', { t: 'scan', errore: 'permesso' });
+        });
+        return;
+      }
       case 'share':
         Share.share({ message: String(m.text || '') }).catch(() => {});
         return;
@@ -303,6 +316,27 @@ export default function App() {
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
       />
+      {scan && (
+        <View style={styles.scan}>
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
+            onBarcodeScanned={(r) => {
+              if (letto.current || !r?.data) return;
+              letto.current = true;
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+              setScan(false);
+              invia('formaNative', { t: 'scan', code: String(r.data) });
+            }}
+          />
+          <View style={styles.mirino} pointerEvents="none" />
+          <Text style={styles.scanTxt}>Inquadra il codice a barre</Text>
+          <TouchableOpacity style={styles.scanChiudi} onPress={() => { setScan(false); invia('formaNative', { t: 'scan', annullato: true }); }}>
+            <Text style={styles.btnTxt}>Chiudi</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -314,4 +348,8 @@ const styles = StyleSheet.create({
   sub: { color: '#98989f', fontSize: 16, textAlign: 'center', marginBottom: 24 },
   btn: { backgroundColor: '#a6f24a', borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
   btnTxt: { color: '#000', fontSize: 17, fontWeight: '700' },
+  scan: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  mirino: { width: 280, height: 170, borderRadius: 18, borderWidth: 3, borderColor: '#a6f24a' },
+  scanTxt: { position: 'absolute', top: 90, color: '#fff', fontSize: 18, fontWeight: '700' },
+  scanChiudi: { position: 'absolute', bottom: 60, backgroundColor: '#a6f24a', borderRadius: 14, paddingHorizontal: 34, paddingVertical: 14 },
 });

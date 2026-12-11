@@ -2,7 +2,7 @@
   "expo": {
     "name": "Forma",
     "slug": "forma",
-    "version": "1.3.3",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,13 +13,13 @@
     },
     "ios": {
       "bundleIdentifier": "it.alfonso.forma",
-      "buildNumber": "8",
+      "buildNumber": "9",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIStatusBarStyle": "UIStatusBarStyleLightContent",
         "NSPhotoLibraryUsageDescription": "Forma usa una tua foto solo come immagine del profilo.",
-        "NSCameraUsageDescription": "Forma usa la fotocamera solo se vuoi scattare la foto del profilo."
+        "NSCameraUsageDescription": "Forma usa la fotocamera per leggere i codici a barre dei cibi e per le foto del profilo e dei progressi."
       }
     },
     "plugins": [
@@ -46,12 +46,19 @@
             "minSdkVersion": 26
           }
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Forma usa la fotocamera per leggere i codici a barre dei cibi e per le foto del profilo e dei progressi.",
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "scheme": "forma",
     "android": {
       "package": "it.alfonso.forma",
-      "versionCode": 8,
+      "versionCode": 9,
       "permissions": [
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
