@@ -52,24 +52,42 @@ export function leggiKit(body) {
     if (n(last?.[ia]) != null) g(anchor).fc = Math.round(n(last[ia]));
   }
   for (const d of Object.keys(out)) if (out[d].fc == null && out[d].fcMedia != null) out[d].fc = out[d].fcMedia;
-  // Sonno: conta per il giorno in cui ti svegli
-  const sl = body?.sleep || body?.additional?.sleep;
-  for (const r of sl?.sessions || []) {
-    const d = day(r.end || r.endDate || r.wake || r.date) || day(r.start); if (!d) continue;
-    let h = secH(r.asleepSec);
-    if (h == null && r.stageTotalsSec) {
-      const t = Object.entries(r.stageTotalsSec).filter(([k]) => !/awake|inbed|in_bed/i.test(k)).map(([, v]) => n(v) || 0);
-      if (t.length) h = t.reduce((a, b) => a + b, 0) / 3600;
+  // Sonno: cerca ovunque nel JSON sotto chiavi "sleep" (sessioni o righe giornaliere).
+  // Conta per il giorno in cui ti svegli. Huawei scrive spesso solo la durata totale o il tempo a letto.
+  const giornoExport = day(body?.meta?.rangeEnd ? new Date(body.meta.rangeEnd).toLocaleDateString("sv-SE", { timeZone: body?.meta?.timeZone || "Europe/Rome" }) : "") ;
+  const oreDa = (o) => {
+    const sec = (k) => n(o?.[k]);
+    const st = o?.stageTotalsSec;
+    let h = null;
+    const a = sec("asleepSec") ?? sec("totalSleepSec") ?? sec("sleepSec");
+    if (a != null && a > 0) h = a / 3600;
+    if (h == null && st && typeof st === "object") {
+      const t = Object.entries(st).filter(([k]) => !/awake|inbed|in_bed|outofbed/i.test(k)).map(([, v]) => n(v) || 0);
+      const s = t.reduce((x, y) => x + y, 0);
+      if (s > 0) h = s / 3600;
     }
-    if (h == null) h = secH(r.durationSec);
-    if (h != null) g(d).sonno = Math.round(((out[d].sonno || 0) + h) * 10) / 10;
-  }
-  for (const r of sl?.daily || []) {
-    const d = day(r.date); if (!d || out[d]?.sonno != null) continue;
-    const v = r.values || r;
-    let h = secH(v.asleepSec) ?? (n(v.asleepMin) != null ? n(v.asleepMin) / 60 : null) ?? n(v.asleepHours);
-    if (h != null) g(d).sonno = Math.round(h * 10) / 10;
-  }
+    if (h == null) { const m = n(o?.asleepMin) ?? n(o?.totalSleepMin) ?? n(o?.sleepMin); if (m) h = m / 60; }
+    if (h == null) { const x = n(o?.asleepHours) ?? n(o?.totalSleepHours) ?? n(o?.hours); if (x) h = x; }
+    if (h == null) { const ib = sec("inBedSec") ?? sec("durationSec"); if (ib && ib > 0) h = ib / 3600; }
+    return h != null && h > 0.5 && h < 20 ? h : null;
+  };
+  const dataDa = (o) => day(o?.end) || day(o?.endDate) || day(o?.endTime) || day(o?.wake) || day(o?.wakeTime) || day(o?.date) || day(o?.night) || giornoExport;
+  const sonnoDi = {};
+  const visita = (o, inSonno, prof) => {
+    if (!o || typeof o !== "object" || prof > 6) return;
+    if (Array.isArray(o)) { for (const x of o) visita(x, inSonno, prof + 1); return; }
+    if (inSonno) {
+      const h = oreDa(o.values || o);
+      if (h != null) {
+        const d = dataDa(o);
+        if (d) { (sonnoDi[d] ||= { sess: 0, day: null }); if (o.values || /^\d{4}-\d{2}-\d{2}$/.test(String(o.date || ""))) sonnoDi[d].day = h; else sonnoDi[d].sess += h; }
+        return;
+      }
+    }
+    for (const [k, v] of Object.entries(o)) if (k !== "streams" && k !== "stages") visita(v, inSonno || /sleep/i.test(k), prof + 1);
+  };
+  visita(body, false, 0);
+  for (const [d, v] of Object.entries(sonnoDi)) { const h = v.sess || v.day; if (h) g(d).sonno = Math.round(h * 10) / 10; }
   // Peso
   const body_ = body?.additional?.body;
   for (const r of body_?.daily || []) {
