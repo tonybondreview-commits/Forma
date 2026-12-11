@@ -18,7 +18,7 @@ const CANDIDATI = ['https://tonybondreview-commits.github.io/Forma/', 'https://t
 const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
-const VERSIONE = '1.3.2'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
+const VERSIONE = '1.3.3'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
 
 // Le notifiche arrivano anche con l'app aperta
 Notifications.setNotificationHandler({
