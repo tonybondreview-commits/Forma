@@ -73,6 +73,18 @@ nav button.on svg{color:var(--gt)}
 .note{font-size:14px;color:var(--mute);margin-top:10px}
 .htiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-4px 0 10px}.htiles>div{background:var(--card);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.htiles span{font-size:12px;font-weight:600}.htiles b{font-size:20px;font-family:'Space Grotesk',Inter,sans-serif;white-space:nowrap}.htiles small{color:var(--mute);font-size:12px}
 .kv>div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv>div:last-child{border-bottom:0}.kv span{color:var(--mute)}.kv b{text-align:right;font-variant-numeric:tabular-nums}.stats .dl{display:block;font-size:12px;margin-top:4px;font-weight:600}
+.mlist>.mrow{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.mlist>.mrow:last-child{border-bottom:0}
+.mrow .chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--mute);background:none;padding:0;margin-top:2px;min-height:0;opacity:.6}.mrow.on .chk{background:var(--o);border-color:var(--o);opacity:1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:18px;background-position:center;background-repeat:no-repeat}
+.mrow .mmain{cursor:pointer;min-width:0}.mrow .mname{font-weight:650;font-size:17px;line-height:1.3;margin-top:1px}.mrow.on .mname{color:var(--mute);text-decoration:line-through}
+.mrow .more{display:inline-block;margin-top:4px;font-size:14px;color:var(--gt);font-weight:600}.mrow .mdet{grid-column:2}.mrow .mdet .mtitle{display:none}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mhead .kc,.kc{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wbig{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:4px}.wbig b{font-size:46px;font-weight:800;letter-spacing:-.03em;font-family:'Space Grotesk',Inter,sans-serif;line-height:1}.wbig span{font-size:18px;color:var(--mute);font-weight:600}.wbig em{font-style:normal;font-weight:700;font-size:15px;margin-left:6px}.wbig em.good{color:var(--gt)}.wbig em.bad{color:var(--warn)}
+.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.mini3>div{background:var(--card2);border-radius:14px;padding:10px}.mini3 b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.mini3 span{font-size:12px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}.legend i{display:inline-block;vertical-align:middle;margin-right:6px}.lg-dot{width:8px;height:8px;border-radius:50%;background:var(--gt);opacity:.5}.lg-line{width:18px;height:3px;border-radius:2px;background:var(--gt)}.lg-dash{width:18px;border-top:2px dashed var(--mute)}.lg-line.p{background:var(--p)}.lg-dash.p{border-color:var(--p)}
+h2.sect{margin:24px 4px 10px;font-size:22px}
+.days7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px;background:var(--card);border-radius:14px;padding:4px}.days7 button{background:none;min-height:40px;padding:6px 0;border-radius:10px;font-size:15px;font-weight:600;color:var(--mute)}.days7 button.on{background:var(--g);color:var(--btxt)}.days7 button.today:not(.on){color:var(--gt);box-shadow:inset 0 0 0 1.5px var(--g)}
+.mini3 b{font-size:16px!important;white-space:nowrap}
+a.btn,a.soft{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}a.soft{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -369,7 +381,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.11-1";
+const WEB_VER="2026.12.11-2";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -524,7 +536,11 @@ function viewOggi(){
 
   <section class="card">
     <div class="row sp" style="margin-bottom:10px"><h2>Tutti i pasti di ${day.g.toLowerCase()}</h2><span class="sub">${meals}/${nMeals}</span></div>
-    <div class="list">${day.m.map((d,i)=>!d?"":`<div class="${(r.pasti||[])[i]?"on":""}" data-act="meal" data-i="${i}" role="checkbox" aria-checked="${!!(r.pasti||[])[i]}"><div class="chk"></div><div style="flex:1;min-width:0"><div class="tag">${MEALS[i]}</div><div class="d">${mealBody(day,i,wd(cur),true)}</div></div></div>`).join("")}</div>
+    <div class="mlist">${day.m.map((d,i)=>{if(!d)return "";const on=!!(r.pasti||[])[i],op=mOpen.has(i),k=day.mk&&day.mk[i];
+      return `<div class="mrow${on?" on":""}${op?" open":""}"><button class="chk" data-act="meal" data-i="${i}" role="checkbox" aria-checked="${on}" aria-label="${MEALS[i]} mangiato"></button>
+      <div class="mmain" data-act="mexp" data-i="${i}"><div class="mhead"><span class="tag">${MEALS[i]}${i===ni&&isToday?" · prossimo":""}</span>${k?`<span class="kc">${fmt0(k.k)} kcal</span>`:""}</div>
+      <div class="mname">${esc(mealTitle(day,i,wd(cur)))}</div>${op?"":`<span class="more">Ingredienti e ricetta ▾</span>`}</div>
+      ${op?`<div class="mdet">${mealBody(day,i,wd(cur),true)}</div>`:""}</div>`}).join("")}</div>
   </section>
 
   <section class="card">
@@ -637,8 +653,8 @@ function viewCibo(){
   if(ciboSeg==="ricette")return `${head("Cibo",RX.length+" ricette con porzioni per te")}${seg}${viewRicette()}`;
   if(ciboSeg==="menu"){const d=(dp||MENU)[menuDay];
   return `${head("Cibo",dp?"Il tuo menu personale":"Menu di esempio, porzioni indicative")}${promo}${seg}
-  <div class="days">${MENU.map((x,i)=>`<button class="${i===menuDay?"on":""}" data-act="mday" data-i="${i}">${x.g}</button>`).join("")}</div>
-  <section class="card"><div class="row sp" style="margin-bottom:8px"><h2>${d.g}</h2>${d.k?`<span class="sub">≈ ${fmt0(d.k)} kcal · ${d.p} g prot.</span>`:""}</div><div class="list">${d.m.map((m,i)=>!m?"":`<div style="cursor:default"><div style="flex:1;min-width:0"><div class="tag">${MEALS[i]}</div>${mealBody(d,i,menuDay,true)}</div></div>`).join("")}</div></section>
+  <div class="days7">${MENU.map((x,i)=>`<button class="${i===menuDay?"on":""}${i===wd(todayKey())?" today":""}" data-act="mday" data-i="${i}" aria-label="${x.g}">${x.g.slice(0,3)}</button>`).join("")}</div>
+  <section class="card"><div class="row sp" style="margin-bottom:8px"><h2>${d.g}</h2>${d.k?`<span class="sub">≈ ${fmt0(d.k)} kcal · ${d.p} g prot.</span>`:""}</div><div class="list">${d.m.map((m,i)=>!m?"":`<div style="cursor:default"><div style="flex:1;min-width:0"><div class="mhead"><span class="tag">${MEALS[i]}</span>${d.mk&&d.mk[i]?`<span class="kc">${fmt0(d.mk[i].k)} kcal · ${d.mk[i].p} g prot.</span>`:""}</div>${mealBody(d,i,menuDay,true)}</div></div>`).join("")}</div></section>
   <section class="card"><h2>Le regole fisse</h2><ol class="guide">
   <li>Pesa pasta, riso e pane da crudi. Misura l'olio col cucchiaio.</li>
   <li>Verdure libere, condite solo con l'olio già previsto nel pasto.</li>
@@ -658,14 +674,32 @@ function viewProgressi(){
   const a7=lastK?avg7(w,lastK):null,cur7=a7??st.start,bmi=cur7/((st.height/100)**2);
   let eta="—";if(slope&&slope<0&&cur7>st.target){const d=addDays(todayKey(),Math.round((cur7-st.target)/(-slope)));eta=new Date(d+"T12:00:00").toLocaleDateString("it-IT",{month:"short",year:"numeric"})}
   const got=earned(),hist=Object.keys(S.days).sort().reverse().slice(0,30);
-  return `${head("Progressi")}
-  <section class="card why">
+  const lost=st.start-cur7,pct=Math.max(0,Math.min(100,lost/Math.max(.1,st.start-st.target)*100));
+  const why=`<section class="card why">
     <div class="row sp"><div class="sub">Il tuo perché</div><button class="link" data-act="why">${st.why?"Modifica":"Scrivilo"}</button></div>
     ${st.why?`<q>${esc(st.why)}</q>`:`<p style="margin:6px 0 0">Scrivi in una frase perché lo stai facendo. Rileggerla nei giorni difficili aiuta più di qualsiasi dieta.</p>`}
+  </section>`;
+  return `${head("Progressi")}
+  <section class="card">
+    <div class="row sp"><span class="tag" style="color:var(--gt)">Peso · media 7 giorni</span><span class="sub" style="font-size:13px">${w.length} pesate</span></div>
+    <div class="wbig"><b>${fmt(cur7)}</b><span>kg</span><em class="${lost>=0?"good":"bad"}">${lost>=0?"−":"+"}${fmt(Math.abs(lost))} kg dall'inizio</em></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+    <div class="row sp sub" style="font-size:13px;margin-top:6px"><span>${fmt(st.start)} kg</span><span>${fmt0(Math.round(pct))}% del percorso</span><span>${fmt(st.target)} kg</span></div>
+    <div class="mini3">
+      <div><b>${slope!=null?(slope*7>0?"+":"")+fmt(slope*7,2)+" kg":"—"}</b><span>a settimana</span></div>
+      <div><b>${eta}</b><span>arrivo stimato</span></div>
+      <div><b>${fmt(bmi)}</b><span>BMI</span></div>
+    </div>
+    <canvas id="cw" height="210" style="margin-top:14px"></canvas>
+    <div class="legend"><span><i class="lg-dot"></i>pesate</span><span><i class="lg-line"></i>media 7 giorni</span><span><i class="lg-dash"></i>ritmo previsto</span></div>
+    ${w.length<4?`<p class="note">Il ritmo e la data di arrivo compaiono dopo 4 pesate.</p>`:""}
   </section>
   ${S.diet?`<section class="card"><div class="row sp"><h2>Controllo settimanale</h2><span class="sub">${(S.checks||[]).length?"ultimo: "+shortDate(S.checks[S.checks.length-1].d):"mai fatto"}</span></div>
     <p class="sub" style="margin:6px 0 12px">${checkDue()?"È passata una settimana: è il momento di farlo.":"Il prossimo tra "+(7-diffDays((S.checks||[]).length?S.checks[S.checks.length-1].d:S.diet.created,todayKey()))+" giorni. Puoi farlo anche prima."} Obiettivo attuale: ${fmt0(S.diet.calc.kcal)} kcal.</p>
-    <button class="btn full" data-act="check">Fai il controllo</button></section>`:""}
+    <button class="${checkDue()?"btn":"soft"} full" data-act="check" style="width:100%">Fai il controllo</button></section>`:""}
+  <h2 class="sect">Attività e salute</h2>
+  ${statBlock()}
+  <h2 class="sect">Costanza e traguardi</h2>
   <div class="streaks">
     <div><b style="color:var(--gt)">${streakNow(okSteps)}</b><span>giorni di fila con i passi</span></div>
     ${S.diet&&S.diet.gentle?`<div><b style="color:var(--ot)">${weekWorkouts().length}</b><span>allenamenti questa settimana</span></div>`:`<div><b style="color:var(--ot)">${streakNow(okMeals)}</b><span>giorni perfetti a tavola</span></div>`}
@@ -673,32 +707,23 @@ function viewProgressi(){
   </div>
   <section class="card"><div class="row sp"><h2>Traguardi</h2><span class="sub">${got.length} di ${BADGES.length}</span></div>
     <div class="badges">${BADGES.filter(b=>!(S.diet&&S.diet.gentle&&b.id==="p7")).map(b=>`<div class="badge ${got.includes(b.id)?"ok":""}"><i>${b.l}</i><span>${b.n}</span></div>`).join("")}</div></section>
-  <div class="stats">
-    <div><b>${fmt(cur7)} kg</b><span>media degli ultimi 7 giorni</span></div>
-    <div><b>${slope!=null?(slope*7>0?"+":"")+fmt(slope*7,2):"—"}</b><span>kg a settimana (obiettivo −0,75)</span></div>
-    <div><b>${fmt(bmi)}</b><span>BMI</span></div>
-    <div><b>${eta}</b><span>arrivo stimato a ${fmt(st.target,0)} kg</span></div>
-  </div>
-  <section class="card"><h2>Peso</h2><canvas id="cw" height="230" style="margin-top:10px"></canvas>
-    <div class="note">Punti: le pesate · linea piena: media di 7 giorni · tratteggio: ritmo di 3 kg al mese${w.length<4?" · Il ritmo e la data di arrivo compaiono dopo 4 pesate.":""}</div></section>
-  <h2 style="margin:22px 4px 10px">Attività e salute</h2>
-  ${statBlock()}
+  ${why}
   <section class="card"><h2>Storico</h2>
-  ${hist.length?`<div class="scroll"><table class="hist"><tr><th>Data</th><th>Peso</th><th>Passi</th><th>Pasti</th><th>Allen.</th></tr>
-  ${hist.map(k=>{const r=S.days[k];return `<tr data-act="openday" data-k="${k}"><td>${shortDate(k)}</td><td>${r.peso!=null?fmt(r.peso):"—"}</td><td>${r.passi!=null?fmt0(r.passi):"—"}</td><td>${(r.pasti||[]).filter(Boolean).length}/${plannedIdx(k).length}</td><td>${r.allen||"—"}</td></tr>`}).join("")}</table></div>`:'<div class="sub" style="margin-top:6px">Ancora nessun dato.</div>'}</section>`;
+  ${hist.length?`<div class="scroll"><table class="hist"><tr><th>Data</th><th>Peso</th><th>Passi</th><th>Sonno</th><th>Pasti</th></tr>
+  ${hist.map(k=>{const r=S.days[k];return `<tr data-act="openday" data-k="${k}"><td>${shortDate(k)}</td><td>${r.peso!=null?fmt(r.peso):"—"}</td><td>${r.passi!=null?fmt0(r.passi):"—"}</td><td>${r.sonno!=null?sleepTxt(r.sonno):"—"}</td><td>${(r.pasti||[]).filter(Boolean).length}/${plannedIdx(k).length}</td></tr>`}).join("")}</table></div><p class="note">Tocca un giorno per aprirlo.</p>`:'<div class="sub" style="margin-top:6px">Ancora nessun dato.</div>'}</section>`;
 }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function setupCanvas(id){const c=document.getElementById(id);if(!c)return null;const dpr=window.devicePixelRatio||1;if(!c.dataset.h)c.dataset.h=c.getAttribute("height");const W=c.clientWidth,H=+c.dataset.h;c.width=W*dpr;c.height=H*dpr;c.style.height=H+"px";const x=c.getContext("2d");x.scale(dpr,dpr);return{x,W,H}}
 function drawWeight(){
   const s=setupCanvas("cw");if(!s)return;const{x,W,H}=s,st=S.settings,w=weights(),start=st.startDate;
   const end=[todayKey(),w.length?w[w.length-1].k:todayKey()].sort()[1],span=Math.max(28,diffDays(start,end)+3);
-  const vs=w.map(p=>p.v);let hi=Math.ceil(Math.max(st.start,...vs)+0.5),lo=Math.floor(Math.min(st.target,...vs)-0.5);
+  const vs=w.map(p=>p.v);let hi=Math.ceil(Math.max(st.start,...vs)+0.5),lo=Math.floor(Math.min(...(vs.length?vs:[st.start]))-2);if(lo-st.target<=3)lo=Math.floor(st.target-0.5);const showT=st.target>=lo;
   const L=30,R=6,T=8,B=22,X=k=>L+(diffDays(start,k)/span)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
-  x.font="12px -apple-system,system-ui";x.lineWidth=1;const step=(hi-lo)>12?4:2;
+  x.font="12px -apple-system,system-ui";x.lineWidth=1;const step=(hi-lo)>16?4:(hi-lo)>7?2:1;
   for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){x.strokeStyle=css("--line");x.beginPath();x.moveTo(L,Y(v));x.lineTo(W-R,Y(v));x.stroke();x.fillStyle=css("--mute");x.fillText(v,2,Y(v)+4)}
   const every=Math.max(7,Math.ceil(span/((W-L)/58)/7)*7);let lx=-99;for(let i=0;i<=span;i+=every){const k=addDays(start,i),px=Math.min(Math.max(L,X(k)-14),W-44);if(px-lx<50)continue;lx=px;x.fillStyle=css("--mute");x.fillText(shortDate(k),px,H-4)}
-  x.strokeStyle=css("--p");x.setLineDash([2,4]);x.beginPath();x.moveTo(L,Y(st.target));x.lineTo(W-R,Y(st.target));x.stroke();
-  x.strokeStyle=css("--mute");x.setLineDash([6,5]);x.beginPath();x.moveTo(X(start),Y(st.start));const dT=Math.min(span,(st.start-st.target)/0.1);x.lineTo(X(addDays(start,Math.round(dT))),Y(st.start-dT*0.1));x.stroke();x.setLineDash([]);
+  if(showT){x.strokeStyle=css("--p");x.setLineDash([2,4]);x.beginPath();x.moveTo(L,Y(st.target));x.lineTo(W-R,Y(st.target));x.stroke();x.setLineDash([]);x.fillStyle=css("--pt");x.fillText("obiettivo",W-R-58,Y(st.target)-5)}
+  x.save();x.beginPath();x.rect(L,T,W-L-R,H-T-B);x.clip();x.strokeStyle=css("--mute");x.setLineDash([6,5]);x.beginPath();x.moveTo(X(start),Y(st.start));const dT=Math.min(span,(st.start-st.target)/0.1);x.lineTo(X(addDays(start,Math.round(dT))),Y(st.start-dT*0.1));x.stroke();x.setLineDash([]);x.restore();
   if(!w.length)return;
   x.strokeStyle=css("--gt");x.lineWidth=3;x.lineJoin="round";x.beginPath();w.forEach((p,i)=>{const a=avg7(w,p.k);i?x.lineTo(X(p.k),Y(a)):x.moveTo(X(p.k),Y(a))});x.stroke();
   x.fillStyle=css("--gt");x.globalAlpha=.4;w.forEach(p=>{x.beginPath();x.arc(X(p.k),Y(p.v),3,0,7);x.fill()});x.globalAlpha=1;
@@ -737,7 +762,7 @@ function statBlock(){
     ${tile(sl!=null?sleepTxt(sl):"—","sonno per notte",delta(sl,sp,1))}
     ${tile(hr!=null?Math.round(hr)+" bpm":hm!=null?Math.round(hm)+" bpm":"—",hr!=null?"battito a riposo":"battito medio",hr!=null?delta(hr,hp,-1):"")}
   </div>
-  <section class="card"><h2>Record e costanza</h2><div class="kv">
+  <section class="card"><h2>Record del periodo</h2><div class="kv">
     <div><span>Giorni con l'obiettivo passi</span><b>${withSteps.length?`${goalDays} su ${withSteps.length}`:"—"}</b></div>
     <div><span>Giorno con più passi</span><b>${best?`${fmt0(best.v.passi)} · ${shortDate(best.k)}`:"—"}</b></div>
     <div><span>Pasti del piano seguiti</span><b>${mealsPct!=null?mealsPct+"%":"—"}</b></div>
@@ -748,7 +773,7 @@ function statBlock(){
   <section class="card"><div class="row sp"><h2>Passi</h2><span class="sub">obiettivo ${fmt0(S.settings.steps)}</span></div><canvas id="cs" height="170" style="margin-top:10px"></canvas></section>
   <section class="card"><h2>Calorie attive</h2><canvas id="ck" height="150" style="margin-top:10px"></canvas></section>
   <section class="card"><div class="row sp"><h2>Sonno</h2><span class="sub">linea: 7 ore</span></div><canvas id="csl" height="150" style="margin-top:10px"></canvas>${sleepN?"":`<p class="note">Nessun dato del sonno: controlla che Huawei Health scriva il sonno in Salute (Salute › Sfoglia › Sonno) e che l'app di esportazione abbia il permesso di leggerlo.</p>`}</section>
-  <section class="card"><h2>Battito</h2><canvas id="chr" height="150" style="margin-top:10px"></canvas><div class="note">Linea piena: a riposo · tratteggio: medio del giorno. Un battito a riposo che scende col tempo è un buon segno di forma.</div></section>`;
+  <section class="card"><h2>Battito</h2><canvas id="chr" height="160" style="margin-top:10px"></canvas><div class="legend"><span><i class="lg-line p"></i>a riposo</span><span><i class="lg-dash p"></i>medio del giorno</span></div><p class="note">Un battito a riposo che scende col tempo è un buon segno di forma.</p></section>`;
 }
 function drawBars(id,f,o){
   const s=setupCanvas(id);if(!s)return;const{x,W,H}=s,n=statN,data=serie(n,f),vs=data.map(d=>d.v||0);
@@ -768,6 +793,7 @@ function drawHR(){
   const line=(ser,dash)=>{x.strokeStyle=css("--p");x.lineWidth=dash?1.5:2.5;x.setLineDash(dash?[5,4]:[]);x.beginPath();let on=false;ser.forEach((o,i)=>{if(o.v==null){on=false;return}on?x.lineTo(X(i),Y(o.v)):x.moveTo(X(i),Y(o.v));on=true});x.stroke();x.setLineDash([]);
     if(!dash)ser.forEach((o,i)=>{if(o.v!=null&&n<=31){x.fillStyle=css("--p");x.beginPath();x.arc(X(i),Y(o.v),2.5,0,7);x.fill()}})};
   line(ms,true);line(rs,false);
+  const lab=n<=14?1:n<=31?5:15;x.fillStyle=css("--mute");rs.forEach((o,i)=>{if((n-1-i)%lab===0){const t=String(new Date(o.k+"T12:00:00").getDate());x.fillText(t,Math.min(W-14,X(i)-x.measureText(t).width/2),H-3)}});
 }
 function drawStats(){
   drawBars("cs",vP,{c:"--g",goal:S.settings.steps});
@@ -780,6 +806,7 @@ function drawStats(){
 function viewImpostazioni(){
   const st=S.settings;
   return `<div class="top"><div class="row"><button class="icon" data-act="back" aria-label="Indietro">${IC.back}</button><h1>Impostazioni</h1></div></div>
+  <h2 class="sect" style="margin-top:4px">Il tuo percorso</h2>
   <section class="card"><h2 style="margin-bottom:12px">Obiettivi</h2>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">
       <label class="f">Peso di partenza (kg)<input type="number" step="0.1" inputmode="decimal" value="${st.start}" data-s="start"></label>
@@ -789,24 +816,24 @@ function viewImpostazioni(){
       <label class="f">Bicchieri d'acqua<input type="number" inputmode="numeric" value="${st.water}" data-s="water"></label>
       <label class="f">Data di inizio<input type="date" value="${st.startDate}" data-s="startDate"></label>
     </div></section>
+  <h2 class="sect">Dati di salute</h2>
   ${NATIVE?`<section class="card"><h2>${SAL()}</h2><p class="sub" style="margin:6px 0 12px">${healthText()}</p>${ANDROID()?`<ol class="guide"><li>Huawei Health su Android non scrive in Health Connect: installa <b>Health Sync</b> dal Play Store.</li><li>In Health Sync scegli come origine <b>Huawei Health</b> e come destinazione <b>Health Connect</b>, con passi, calorie, distanza, battito, sonno e peso.</li><li>Torna qui e premi <b>Prova di nuovo</b>: la prima volta Android ti chiede i permessi per Forma.</li></ol>`:""}<button class="btn" data-act="hsync">Prova di nuovo</button></section>`:""}
-  ${updatesCard()}
-  ${NATIVE&&!ANDROID()&&!haeBase()?shortcutCard():""}${haeBase()?haeCard():""}<section class="card" style="${NATIVE?"display:none":""}"><h2>Collegare il Watch Fit 3</h2>
-    <p class="sub" style="margin:6px 0 0">Orologio → Huawei Health → Salute di Apple → comando rapido → Forma.</p>
+  ${NATIVE&&!ANDROID()&&!haeBase()?shortcutCard():""}${haeBase()?haeCard():""}${NATIVE?"":`<section class="card"><h2>Collegare il Watch Fit 3</h2>
+    <p class="sub" style="margin:6px 0 10px">Qui nel browser Forma non può leggere Salute da sola. Hai due strade:</p>
     <ol class="guide">
-      <li>In <b>Huawei Health</b>: <i>Io → Impostazioni → Condivisione dati → Salute</i>, attiva i passi.</li>
-      <li>App <b>Comandi</b> → <b>+</b>. Aggiungi <b>Trova campioni di Salute</b>: tipo <i>Passi</i>, filtro <i>Data inizio è oggi</i>, raggruppa per <i>Giorno</i>.</li>
-      <li>Aggiungi <b>Copia negli appunti</b>. Fine.</li>
-      <li>Esegui il comando, apri Forma e premi <b>Importa dati da Salute</b> → <b>Incolla</b>.</li>
-    </ol>
-    <p class="note">Più semplice ancora: tocca <b>Passi</b> nella schermata Oggi e scrivi il numero.</p></section>
-  <section class="card"><h2>Incolla dati o un backup</h2>
-    <textarea id="paste" style="margin-top:10px" placeholder='{"data":"2026-12-10","passi":8432,"kcal":410}'></textarea>
-    <button class="btn" data-act="pasteimp" style="margin-top:10px">Importa</button></section>
+      <li><b>App Forma</b> per iPhone o Android: legge i dati in automatico (i link sono in Aggiornamenti).</li>
+      <li><b>A mano</b>: in Oggi tocca <b>Passi</b> o apri “Inserisci a mano passi, vita e sonno”.</li>
+    </ol></section>`}
+  <h2 class="sect">Notifiche</h2>
   ${remindersCard()}
+  <h2 class="sect">App e dati</h2>
+  ${updatesCard()}
   <section class="card"><h2>Salvataggio</h2>
     <p class="sub" id="syncInfo" style="margin:6px 0 12px">${syncText()}</p>
     <button class="soft btn" data-act="copybk">Copia backup</button>
+    <details class="man" style="margin-top:14px"><summary>Importa dati o un backup</summary>
+      <textarea id="paste" style="margin-top:10px" placeholder='{"data":"2026-12-10","passi":8432,"kcal":410}'></textarea>
+      <button class="btn" data-act="pasteimp" style="margin-top:10px">Importa</button></details>
     <div style="margin-top:16px"><button class="link" data-act="wipe" style="color:var(--warn)">Cancella tutti i dati</button></div></section>
   <p class="note" style="text-align:center">Consigli generali: non sostituiscono il parere del medico.</p>`;
 }
@@ -1059,10 +1086,10 @@ function shortcutCard(){
 function updatesCard(){
   const av=NATIVE?(window.FORMA_APP||"1.2 o precedente"):"versione web";
   return `<section class="card"><h2>Aggiornamenti</h2>
-  <div class="item" style="cursor:default"><div style="flex:1"><b>${ANDROID()?"App Android":"App iPhone"}</b><div class="sub" style="font-size:14px">${esc(av)}</div></div>${appOld()?`<span class="kchip">Nuova: ${esc(newVer())}</span>`:""}</div>
+  <div class="item" style="cursor:default"><div style="flex:1"><b>${!NATIVE?"Questa versione":ANDROID()?"App Android":"App iPhone"}</b><div class="sub" style="font-size:14px">${esc(av)}</div></div>${appOld()?`<span class="kchip">Nuova: ${esc(newVer())}</span>`:""}</div>
   <div class="item" style="cursor:default"><div style="flex:1"><b>Contenuti</b><div class="sub" style="font-size:14px">${WEB_VER}${UPD&&cmpVer(UPD.web,WEB_VER)<=0?" · aggiornati":""}</div></div></div>
   <p class="note">Menu, ricette, schermate e correzioni arrivano da soli: premi <b>Aggiorna app</b> o riapri Forma. ${ANDROID()?"Solo quando cambia la parte che parla col telefono serve scaricare e installare il nuovo APK":"Solo quando cambia la parte che parla con l'iPhone serve reinstallare l'app con Sideloadly"}${UPD&&UPD.nota&&appOld()?`: ${esc(UPD.nota)}`:""}.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="upd">Aggiorna app</button>${appOld()?`<button class="soft" data-act="ipa">Scarica l'app ${esc(newVer())}</button>`:""}</div></section>`;
+  ${NATIVE?"":`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="soft btn" href="${IPA_URL}" target="_blank" rel="noopener">App iPhone (.ipa)</a><a class="soft btn" href="${APK_URL}" target="_blank" rel="noopener">App Android (.apk)</a></div>`}<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="upd">Aggiorna app</button>${appOld()?`<button class="soft" data-act="ipa">Scarica l'app ${esc(newVer())}</button>`:""}</div></section>`;
 }
 const REMS=[["peso","Pesata","Lunedì, mercoledì e venerdì","07:30"],["acqua","Acqua","Alle 10:30, 15:00 e 18:00",null],["allen","Allenamento","Lunedì, mercoledì e venerdì","18:30"],["check","Controllo settimanale","Il lunedì","09:00"]];
 function remindersCard(){
@@ -1548,12 +1575,16 @@ function parseText(t){
   return t.replace(/\. Caffè$/,"").split(/\s\+\s|,\s(?![^(]*\))/).map(p=>{const m=p.match(/^(.*?)\s+(\d+(?:[.,]\d+)?\s*(?:g|ml))\b(.*)$/);return m?[cap(m[1]+(m[3]||"")).trim(),m[2]]:[cap(p.trim()),""]});
 }
 function ingRows(rows){return `<div class="ings">${rows.map(([n,q])=>`<div class="ing"><span>${n}</span>${q?`<b>${q}</b>`:""}</div>`).join("")}</div>`}
+let mOpen=new Set();
+function mealTitle(day,i,di){const t=day.m[i];if(!t)return "";const D=!!dietPlan();
+  if(D&&day.nm&&day.nm[i])return day.nm[i];const SR=!D?STDREC[di+"-"+i]:null;if(SR)return SR.nm;
+  const rows=parseText(t);return rows.length>1?rows.slice(0,3).map(r=>r[0]).join(", ")+(rows.length>3?"…":""):t}
 function mealBody(day,i,di,withSwap,hero){
   const t=day.m[i];if(!t)return "";
   const D=!!dietPlan();const nm=D&&day.nm?day.nm[i]:null,it=D&&day.it?day.it[i]:null,SR=!D?STDREC[di+"-"+i]:null,rc=D&&day.rc?day.rc[i]:(SR?SR.r:null),no=D&&day.no?day.no[i]:null;
   let rows=it&&it.length?it.map(qtyDisp):parseText(t);
   if(/Caffè/.test(t)&&it&&it.length)rows.push(["Caffè o tè","senza zucchero"]);
-  const title=nm||(SR?SR.nm:(rows.length>1?"":t));
+  const title=nm||(SR?SR.nm:(hero&&rows.length>1?mealTitle(day,i,di):(rows.length>1?"":t)));
   const acts=[];if(rc&&rc.length)acts.push(`<button class="swap" data-act="recipe" data-d="${di}" data-m="${i}">Ricetta${D&&day.mn&&day.mn[i]?` · ${day.mn[i]} min`:(SR&&SR.mn?` · ${SR.mn} min`:"")}</button>`);
   if(withSwap&&D&&day.alt&&day.alt[i]&&day.alt[i].length)acts.push(`<button class="swap" data-act="swap" data-d="${di}" data-m="${i}">⇄ Sostituisci</button>`);
   if(hero)for(let j=0;j<acts.length;j++)acts[j]=acts[j].replace('class="swap" data-act="recipe"','class="btn" data-act="recipe"').replace('class="swap" data-act="swap"','class="soft" data-act="swap"');
@@ -1716,6 +1747,7 @@ document.addEventListener("click",async ev=>{
     case "markwo":ask(`Segnare l'allenamento ${nextType()} come fatto oggi?`,"Segna",()=>{rec(todayKey(),true).allen=nextType();save();toast("Allenamento segnato");render()});break;
     case "seg":ciboSeg=b.dataset.v;if(ciboSeg!=="ricette")rxTo=null;render();break;
     case "rxm":rxF.m=b.dataset.v;render();break;
+    case "mexp":{const i=+b.dataset.i;mOpen.has(i)?mOpen.delete(i):mOpen.add(i);const y=window.scrollY;render();window.scrollTo(0,y);break}
     case "statn":{statN=+b.dataset.v;const y=window.scrollY;render();window.scrollTo(0,y);break}
     case "rxt":{const v=b.dataset.v;rxF.t=rxF.t.includes(v)?rxF.t.filter(x=>x!==v):[...rxF.t,v];render();break}
     case "rxmine":rxF.mine=!rxF.mine;render();break;
