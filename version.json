@@ -1,6 +1,6 @@
 {
- "app": "1.5.1",
- "web": "2026.12.12-4",
- "nota": "La 1.5.1 ricollega da sola l'orologio quando va in standby.",
- "android": "1.5.1"
+ "app": "1.5.2",
+ "web": "2026.12.12-5",
+ "nota": "Cammina e corri rinnovato (giorno e notte), allenamenti con la stessa grafica. La 1.5.2 tiene meglio il battito, conta i passi al minuto e condivide la cartolina.",
+ "android": "1.5.2"
 }
