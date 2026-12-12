@@ -322,42 +322,73 @@ function leggiBpm(b64: string | null) {
   emetti({ t: 'hr', bpm });
 }
 
-export async function collega(id: string) {
+let tentativi = 0;
+let ultimoDato = 0;
+let controllo: ReturnType<typeof setInterval> | null = null;
+function riprova(id: string) {
+  if (ricollega) clearTimeout(ricollega);
+  if (vuoleId !== id) return;
+  tentativi++;
+  // Prima in fretta, poi con calma: l'orologio può restare in standby a lungo
+  const attesa = Math.min(30000, 3000 * tentativi);
+  ricollega = setTimeout(() => { if (vuoleId === id) collega(id, true); }, attesa);
+}
+
+export async function collega(id: string, automatico = false) {
   vuoleId = id;
   if (!(await permessiBle())) return emetti({ t: 'hrstato', stato: 'permesso' });
   const m = manager();
   m.stopDeviceScan();
-  emetti({ t: 'hrstato', stato: 'collego', id });
+  if (!automatico) { tentativi = 0; emetti({ t: 'hrstato', stato: 'collego', id }); }
   try {
     try { await m.cancelDeviceConnection(id); } catch {}
-    const d = await m.connectToDevice(id, { timeout: 15000 });
+    // Ricollegamento: su iPhone la richiesta resta in attesa finché l'orologio torna a trasmettere;
+    // su Android "autoConnect" fa lo stesso. Il primo collegamento invece ha un limite di tempo.
+    const d = automatico
+      ? await m.connectToDevice(id, Platform.OS === 'android' ? { autoConnect: true } : {})
+      : await m.connectToDevice(id, { timeout: 15000 });
+    if (vuoleId !== id) { try { await d.cancelConnection(); } catch {} return; }
     await d.discoverAllServicesAndCharacteristics();
     dispositivo = d;
+    tentativi = 0;
+    ultimoDato = Date.now();
     monitor?.remove();
     monitor = d.monitorCharacteristicForService(HR_SVC, HR_CHR, (err, ch) => {
       if (err) return;
+      ultimoDato = Date.now();
       leggiBpm(ch?.value ?? null);
     });
     d.onDisconnected(() => {
-      emetti({ t: 'hrstato', stato: 'perso', id });
+      monitor?.remove();
+      monitor = null;
       dispositivo = null;
-      if (vuoleId === id) {
-        if (ricollega) clearTimeout(ricollega);
-        ricollega = setTimeout(() => { if (vuoleId === id) collega(id); }, 5000);
-      }
+      emetti({ t: 'hrstato', stato: 'perso', id });
+      riprova(id);
     });
+    // Collegato ma muto per 20 secondi (orologio in standby): si ricollega da capo
+    if (controllo) clearInterval(controllo);
+    controllo = setInterval(async () => {
+      if (!dispositivo || vuoleId !== id) { if (controllo) clearInterval(controllo); controllo = null; return; }
+      if (Date.now() - ultimoDato > 20000) {
+        emetti({ t: 'hrstato', stato: 'muto', id });
+        ultimoDato = Date.now();
+        try { await dispositivo.cancelConnection(); } catch {}
+      }
+    }, 5000);
     emetti({ t: 'hrstato', stato: 'ok', id, nome: d.name || d.localName || 'Orologio' });
   } catch (e: any) {
-    emetti({ t: 'hrstato', stato: 'errore', id, errore: String(e?.message || e) });
-    if (vuoleId === id && R?.attiva) {
-      if (ricollega) clearTimeout(ricollega);
-      ricollega = setTimeout(() => { if (vuoleId === id) collega(id); }, 8000);
-    }
+    if (!automatico) emetti({ t: 'hrstato', stato: 'errore', id, errore: String(e?.message || e) });
+    else emetti({ t: 'hrstato', stato: 'perso', id });
+    riprova(id);
   }
 }
 export async function scollega() {
+  const vecchio = vuoleId;
   vuoleId = '';
   if (ricollega) clearTimeout(ricollega);
+  if (controllo) clearInterval(controllo);
+  controllo = null;
+  try { if (!dispositivo && vecchio) await manager().cancelDeviceConnection(vecchio); } catch {} // annulla un ricollegamento in attesa
   monitor?.remove();
   monitor = null;
   try { if (dispositivo) await dispositivo.cancelConnection(); } catch {}

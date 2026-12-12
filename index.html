@@ -342,6 +342,7 @@ button.sm{min-height:0;padding:8px 14px;font-size:15px}
 .rrecs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rrecs>div{background:var(--card2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.rrecs span{font-size:13px;color:var(--mute)}.rrecs b{font-size:20px}
 .leaflet-container{background:#111!important}.leaflet-control-attribution{font-size:9px!important;background:rgba(0,0,0,.5)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ccc!important}
 .mapdark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.5)}.leaflet-container:not(.mapdark){background:#e5e3df!important}
+.hrtip{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.4}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -588,7 +589,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.12-2";
+const WEB_VER="2026.12.12-3";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -1663,21 +1664,23 @@ function runEv(e){
   if(e.t==="hr"){RHR.bpm=e.bpm;RHR.at=Date.now();if(RHR.stato!=="ok"){RHR.stato="ok"}const el=$("#rbpm");if(el){const z=zona(e.bpm);el.textContent=e.bpm;const zz=$("#rzona");if(zz&&z){zz.textContent=`Zona ${z[0]} · ${z[1]}`;zz.style.color=z[2]}}
     const sb=$("#hrset");if(sb&&RV==="setup")sb.innerHTML=hrLine();return}
   if(e.t==="hrlista"){RHR.lista=e.lista||[];RHR.cerco=!e.fine&&!e.errore;if(e.errore)RHR.err=e.errore==="spento"?"Il Bluetooth è spento":e.errore==="permesso"?"Serve il permesso Bluetooth":"Ricerca non riuscita";if($("#hrmod"))hrModal();return}
-  if(e.t==="hrstato"){RHR.stato=e.stato;if(e.stato==="ok"){RHR.nome=e.nome;S.settings.hrDev={id:e.id,nome:e.nome};save();if($("#hrmod"))closeModal();toast(`${e.nome} collegato`);haptic("success")}
+  if(e.t==="hrstato"){const era=RHR.stato;RHR.stato=e.stato==="muto"?"perso":e.stato;if(e.stato==="ok"){RHR.nome=e.nome;S.settings.hrDev={id:e.id,nome:e.nome};save();if($("#hrmod"))closeModal();toast(`${e.nome} collegato`);haptic("success")}
     if(e.stato==="errore"&&$("#hrmod")){RHR.err="Collegamento non riuscito: attiva la trasmissione del battito sull'orologio e riprova";hrModal()}
-    if(e.stato==="perso"&&RS)toast("Orologio scollegato: riprovo da solo");
+    if((e.stato==="perso"||e.stato==="muto")&&era==="ok"&&RS)toast("Orologio in standby: mi ricollego da solo");
+    if(e.stato==="ok"&&era==="perso"&&RS)toast("Orologio di nuovo collegato");
     const sb=$("#hrset");if(sb)sb.innerHTML=hrLine();return}
 }
 
 /* --- Orologio --- */
 function hrLine(){const d=S.settings.hrDev,ok=RHR.stato==="ok"&&Date.now()-(RHR.at||0)<10000;
   if(!runNative())return `<div class="hrl"><span class="hrico">♥</span><span><b>Battito dall'orologio</b><small>${NATIVE?"Aggiorna l'app alla 1.5.0 per collegare il Watch Fit":"Solo nell'app Forma su iPhone o Android"}</small></span></div>`;
-  if(d&&ok)return `<div class="hrl on"><span class="hrico">♥</span><span><b>${esc(d.nome)}</b><small>Collegato</small></span><b class="hrv">${RHR.bpm}</b><button class="link" data-act="hroff">Scollega</button></div>`;
+  if(d&&ok)return `<div class="hrl on"><span class="hrico">♥</span><span><b>${esc(d.nome)}</b><small>Collegato</small></span><b class="hrv">${RHR.bpm}</b><button class="link" data-act="hroff">Scollega</button></div><p class="hrtip">Per non perdere il battito a schermo spento, avvia anche un allenamento sull'orologio (Corsa all'aperto o Camminata). Se si scollega, Forma si ricollega da sola.</p>`;
+  if(d&&RHR.stato==="perso")return `<div class="hrl"><span class="hrico">♥</span><span><b>${esc(d.nome)}</b><small>In standby: mi ricollego appena trasmette</small></span><button class="soft sm" data-act="hrre">Riprova</button></div><p class="hrtip">Svegliala o avvia un allenamento sull'orologio: così trasmette di continuo.</p>`;
   if(d&&RHR.stato==="collego")return `<div class="hrl"><span class="hrico">♥</span><span><b>${esc(d.nome)}</b><small>Mi collego…</small></span></div>`;
   return `<div class="hrl"><span class="hrico">♥</span><span><b>${d?esc(d.nome):"Battito dall'orologio"}</b><small>${d?"Non collegato":"Huawei Watch Fit o fascia cardio"}</small></span><button class="soft sm" data-act="${d?"hrre":"hrscan"}">${d?"Collega":"Cerca"}</button></div>`}
 function hrModal(){const L=RHR.lista||[];
   $("#mbox").innerHTML=`<div id="hrmod"><h2>Collega l'orologio</h2>
-  <ol class="steps" style="margin-top:8px"><li>Sull'orologio apri <b>Impostazioni</b> e cerca <b>Trasmissione frequenza cardiaca</b> (su alcuni modelli è nell'app <b>Frequenza cardiaca</b>). Attivala.</li><li>Tieni l'orologio vicino al telefono e tocca il suo nome qui sotto.</li></ol>
+  <ol class="steps" style="margin-top:8px"><li>Sull'orologio apri <b>Impostazioni</b> e cerca <b>Trasmissione frequenza cardiaca</b> (su alcuni modelli è nell'app <b>Frequenza cardiaca</b>). Attivala.</li><li>Tieni l'orologio vicino al telefono e tocca il suo nome qui sotto.</li><li>Quando parti, avvia anche un allenamento sull'orologio (per esempio <b>Corsa all'aperto</b>): così continua a trasmettere anche a schermo spento.</li></ol>
   <div class="xres">${L.map(d=>`<button data-hrid="${esc(d.id)}" data-hrn="${esc(d.nome)}"><b>${esc(d.nome)}</b><small>${d.cardio?"Trasmette il battito":"Dispositivo Bluetooth"}</small></button>`).join("")}
   ${RHR.cerco?`<div class="sub" style="padding:8px 2px">Cerco…</div>`:!L.length?`<div class="sub" style="padding:8px 2px">${RHR.err||"Nessun orologio trovato. Controlla che la trasmissione del battito sia attiva."}</div>`:""}</div>
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px">${!RHR.cerco?`<button class="soft" data-act="hrscan">Cerca di nuovo</button>`:""}<button class="soft" data-act="close">Chiudi</button></div></div>`;
@@ -1719,7 +1722,7 @@ function drawLive(e){const set=(id,v)=>{const el=$("#"+id);if(el)el.textContent=
   set("rtime",durata(e.mov));set("rdist",kmTxt(e.dist));
   let cur=null;if(rBuf.length>3){const a=rBuf.find(x=>e.mov-x[0]<=30000)||rBuf[0];const dd=e.dist-a[1],dt=(e.mov-a[0])/1000;if(dd>15&&dt>4)cur=dt/(dd/1000)}
   set("rpace",e.pausa||e.auto?"–:––":passo(cur));set("ravg",e.dist>50?passo(e.mov/1000/(e.dist/1000)):"–:––");
-  const b=e.bpm||((Date.now()-(RHR.at||0)<8000)?RHR.bpm:0),z=zona(b);set("rbpm",b||"–");const zz=$("#rzona");if(zz){zz.textContent=z?`Zona ${z[0]} · ${z[1]}`:(runNative()?(S.settings.hrDev?"orologio non collegato":"battito"):"battito solo nell'app");zz.style.color=z?z[2]:""}
+  const b=e.bpm||((Date.now()-(RHR.at||0)<8000)?RHR.bpm:0),z=zona(b);set("rbpm",b||"–");const zz=$("#rzona");if(zz){zz.textContent=z?`Zona ${z[0]} · ${z[1]}`:(runNative()?(S.settings.hrDev?(RHR.stato==="perso"||RHR.stato==="ok"?"orologio in standby, mi ricollego…":RHR.stato==="collego"?"mi collego all'orologio…":"orologio non collegato"):"battito"):"battito solo nell'app");zz.style.color=z?z[2]:""}
   const hb=$("#rhrbox");if(hb)hb.style.borderColor=z?z[2]:"";
   const g=$("#rgps");if(g){g.style.display=e.gps&&!(e.pausa||e.auto)?"none":"block";g.textContent=e.pausa?"In pausa":e.auto?"Pausa automatica: riparte quando ti muovi":"Cerco il GPS…"}
   const pb=$("#rpbtn");if(pb){pb.textContent=e.pausa?"Riprendi":"Pausa";pb.className=e.pausa?"btn":"soft"}

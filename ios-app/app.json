@@ -2,7 +2,7 @@
   "expo": {
     "name": "Forma",
     "slug": "forma",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
     },
     "ios": {
       "bundleIdentifier": "it.alfonso.forma",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -87,7 +87,7 @@
     "scheme": "forma",
     "android": {
       "package": "it.alfonso.forma",
-      "versionCode": 10,
+      "versionCode": 11,
       "permissions": [
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
