@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { chiediPermessi, disponibile, leggiSalute, salvaPeso } from './salute';
 import { chiave } from './salute-comune';
+import * as Corsa from './corsa';
 
 // I tipi di react-native-webview 14 non sono compatibili con @types/react 19.3: il componente funziona, si tipizza a mano.
 const WebView = WebViewBase as unknown as ComponentType<any>;
@@ -19,7 +20,7 @@ const CANDIDATI = ['https://tonybondreview-commits.github.io/Forma/', 'https://t
 const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
-const VERSIONE = '1.4.0'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
+const VERSIONE = '1.5.0'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
 
 // Le notifiche arrivano anche con l'app aperta
 Notifications.setNotificationHandler({
@@ -88,6 +89,13 @@ export default function App() {
   const invia = useCallback((fn: string, payload: any) => {
     web.current?.injectJavaScript(`window.${fn} && window.${fn}(${JSON.stringify(payload)}); true;`);
   }, []);
+
+  // Tracker corsa: il motore nativo manda stato, battito e orologi trovati alla webapp
+  useEffect(() => {
+    const via = Corsa.ascolta((e) => { if (pronto.current) invia('formaRun', e); });
+    Corsa.riprendi();
+    return via;
+  }, [invia]);
 
   const sincronizza = useCallback(async (manuale: boolean) => {
     if (!pronto.current || inCorso.current) return;
@@ -237,6 +245,26 @@ export default function App() {
         });
         return;
       }
+      case 'run.start':
+        return Corsa.inizia({ tipo: m.tipo, piano: m.piano, voce: m.voce });
+      case 'run.pause':
+        return Corsa.pausa(!!m.on);
+      case 'run.voice':
+        return Corsa.voce(!!m.on);
+      case 'run.state':
+        Corsa.ricomincia();
+        return invia('formaRun', Corsa.stato());
+      case 'run.stop':
+        return invia('formaRun', await Corsa.termina());
+      case 'hr.scan':
+        return Corsa.cerca();
+      case 'hr.connect':
+        if (m.id) Corsa.collega(String(m.id));
+        return;
+      case 'hr.off':
+        return Corsa.scollega();
+      case 'say':
+        return Corsa.parla(String(m.text || ''));
       case 'share':
         Share.share({ message: String(m.text || '') }).catch(() => {});
         return;

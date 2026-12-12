@@ -2,7 +2,7 @@
   "expo": {
     "name": "Forma",
     "slug": "forma",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,13 +13,21 @@
     },
     "ios": {
       "bundleIdentifier": "it.alfonso.forma",
-      "buildNumber": "9",
+      "buildNumber": "10",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIStatusBarStyle": "UIStatusBarStyleLightContent",
         "NSPhotoLibraryUsageDescription": "Forma usa una tua foto solo come immagine del profilo.",
-        "NSCameraUsageDescription": "Forma usa la fotocamera per leggere i codici a barre dei cibi e per le foto del profilo e dei progressi."
+        "NSCameraUsageDescription": "Forma usa la fotocamera per leggere i codici a barre dei cibi e per le foto del profilo e dei progressi.",
+        "NSLocationWhenInUseUsageDescription": "Forma usa la posizione per registrare il percorso, la distanza e il ritmo di camminate e corse.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Scegli “Consenti sempre” per registrare la corsa anche a schermo spento e con il telefono in tasca.",
+        "NSBluetoothAlwaysUsageDescription": "Forma si collega al tuo orologio o alla fascia cardio per leggere il battito durante l'allenamento.",
+        "UIBackgroundModes": [
+          "location",
+          "bluetooth-central",
+          "audio"
+        ]
       }
     },
     "plugins": [
@@ -53,12 +61,33 @@
           "cameraPermission": "Forma usa la fotocamera per leggere i codici a barre dei cibi e per le foto del profilo e dei progressi.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Scegli “Consenti sempre” per registrare la corsa anche a schermo spento e con il telefono in tasca.",
+          "locationWhenInUsePermission": "Forma usa la posizione per registrare il percorso, la distanza e il ritmo di camminate e corse.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Forma si collega al tuo orologio o alla fascia cardio per leggere il battito durante l'allenamento."
+        }
       ]
     ],
     "scheme": "forma",
     "android": {
       "package": "it.alfonso.forma",
-      "versionCode": 9,
+      "versionCode": 10,
       "permissions": [
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
@@ -67,7 +96,14 @@
         "android.permission.health.READ_RESTING_HEART_RATE",
         "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_WEIGHT",
-        "android.permission.health.WRITE_WEIGHT"
+        "android.permission.health.WRITE_WEIGHT",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_CONNECT"
       ]
     }
   }
