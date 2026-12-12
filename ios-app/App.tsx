@@ -9,6 +9,8 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { chiediPermessi, disponibile, leggiSalute, salvaPeso } from './salute';
 import { chiave } from './salute-comune';
 import * as Corsa from './corsa';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
 // I tipi di react-native-webview 14 non sono compatibili con @types/react 19.3: il componente funziona, si tipizza a mano.
 const WebView = WebViewBase as unknown as ComponentType<any>;
@@ -265,6 +267,19 @@ export default function App() {
         return Corsa.scollega();
       case 'say':
         return Corsa.parla(String(m.text || ''));
+      case 'sharefile':
+        // Un file vero (per esempio il GPX della corsa) da aprire con Strava o salvare in File
+        try {
+          const nome = String(m.name || 'Forma.txt').replace(/[^\w .\-àèéìòù]/g, '');
+          const f = new File(Paths.cache, nome);
+          if (f.exists) f.delete();
+          f.create();
+          f.writeSync(String(m.text || ''));
+          await Sharing.shareAsync(f.uri, { mimeType: m.mime || 'text/plain', dialogTitle: nome });
+        } catch {
+          Share.share({ message: String(m.text || '') }).catch(() => {});
+        }
+        return;
       case 'share':
         Share.share({ message: String(m.text || '') }).catch(() => {});
         return;
