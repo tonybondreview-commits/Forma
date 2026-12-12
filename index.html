@@ -341,6 +341,7 @@ button.sm{min-height:0;padding:8px 14px;font-size:15px}
 .rlist{margin-top:12px}.rlist button{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;color:var(--ink);font:inherit;text-align:left;min-height:0}.rlist span{display:flex;flex-direction:column}.rlist small{color:var(--mute);font-size:13px}
 .rrecs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rrecs>div{background:var(--card2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}.rrecs span{font-size:13px;color:var(--mute)}.rrecs b{font-size:20px}
 .leaflet-container{background:#111!important}.leaflet-control-attribution{font-size:9px!important;background:rgba(0,0,0,.5)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ccc!important}
+.mapdark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.5)}.leaflet-container:not(.mapdark){background:#e5e3df!important}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -587,7 +588,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.12-1";
+const WEB_VER="2026.12.12-2";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -1612,7 +1613,9 @@ let LL=null;
 function loadLeaflet(){if(window.L)return Promise.resolve(window.L);if(LL)return LL;
   LL=new Promise((ok,ko)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
     const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";s.onload=()=>ok(window.L);s.onerror=()=>{LL=null;ko()};document.head.appendChild(s)});return LL}
-function tiles(L,m){L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap © CARTO"}).addTo(m)}
+function mapDark(){const th=document.documentElement.dataset.theme;return th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)}
+function tiles(L,m){m.getContainer().classList.toggle("mapdark",mapDark());
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m)}
 
 /* --- Motore per il browser (solo con la pagina aperta) --- */
 const WR={on:false,w:null,R:null,t:null,
@@ -1710,7 +1713,7 @@ function liveHtml(){return `<div class="rmapw"><div id="rmap"></div><button clas
   <div class="rbtns"><button class="soft" data-act="rpause" id="rpbtn">Pausa</button><button class="btn rstop" data-act="rstop">Fine</button></div></div>`}
 async function initLiveMap(){try{const L=await loadLeaflet();if(RV!=="live"||!$("#rmap"))return;
   rMap=L.map("rmap",{zoomControl:false,attributionControl:true});rMap.attributionControl.setPrefix(false);rMap.setView(rPts.length?rPts[rPts.length-1]:[46.4983,11.3548],16);tiles(L,rMap);
-  rLine=L.polyline(rPts,{color:"#a6f24a",weight:5,opacity:.95}).addTo(rMap);rMap.on("dragstart",()=>rMap.__drag=Date.now());rDot=L.circleMarker(rPts.length?rPts[rPts.length-1]:[0,0],{radius:8,color:"#fff",weight:3,fillColor:"#a6f24a",fillOpacity:1}).addTo(rMap);
+  rLine=L.polyline(rPts,{color:mapDark()?"#a6f24a":"#1f9d3a",weight:6,opacity:.95}).addTo(rMap);rMap.on("dragstart",()=>rMap.__drag=Date.now());rDot=L.circleMarker(rPts.length?rPts[rPts.length-1]:[0,0],{radius:8,color:"#fff",weight:3,fillColor:mapDark()?"#a6f24a":"#1f9d3a",fillOpacity:1}).addTo(rMap);
   setTimeout(()=>rMap&&rMap.invalidateSize(),200)}catch(e){const m=$("#rmap");if(m)m.innerHTML=`<div class="nomap">Mappa non disponibile senza connessione: il percorso viene registrato lo stesso.</div>`}}
 function drawLive(e){const set=(id,v)=>{const el=$("#"+id);if(el)el.textContent=v};
   set("rtime",durata(e.mov));set("rdist",kmTxt(e.dist));
@@ -1770,7 +1773,7 @@ async function drawSumMap(P){if(!P||P.length<2)return;try{const L=await loadLeaf
   const seg=[];for(let i=10;i<P.length;i+=10){const a=P[i-10],b=P[i];let d=0;for(let j=i-9;j<=i;j++)d+=rmet(P[j-1],P[j]);const pc=d>5?(b[2]-a[2])/(d/1000):null;seg.push([P.slice(i-10,i+1),pc])}
   if(P.length%10)seg.push([P.slice(Math.max(0,P.length-1-(P.length-1)%10)),null]);
   const pcs=seg.map(s=>s[1]).filter(x=>x&&x<1800).sort((a,b)=>a-b),q1=pcs[Math.floor(pcs.length*.15)]||0,q9=pcs[Math.floor(pcs.length*.85)]||1;
-  const col=v=>{if(!v)return"#a6f24a";const t=Math.max(0,Math.min(1,(v-q1)/((q9-q1)||1)));return `hsl(${Math.round(110-110*t)},85%,55%)`};
+  const col=v=>{if(!v)return mapDark()?"#a6f24a":"#1f9d3a";const t=Math.max(0,Math.min(1,(v-q1)/((q9-q1)||1)));return `hsl(${Math.round(110-110*t)},85%,${mapDark()?55:42}%)`};
   seg.forEach(([pp,v])=>L.polyline(pp.map(p=>[p[0],p[1]]),{color:col(v),weight:5,opacity:.95}).addTo(m));
   L.circleMarker([P[0][0],P[0][1]],{radius:6,color:"#fff",weight:2,fillColor:"#34c759",fillOpacity:1}).addTo(m);L.circleMarker([P[P.length-1][0],P[P.length-1][1]],{radius:6,color:"#fff",weight:2,fillColor:"#ff375f",fillOpacity:1}).addTo(m);
   m.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[24,24]});rMap=m}catch(e){}}
