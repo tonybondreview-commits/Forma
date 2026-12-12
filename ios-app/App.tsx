@@ -22,7 +22,7 @@ const CANDIDATI = ['https://tonybondreview-commits.github.io/Forma/', 'https://t
 const K_URL = 'forma:url'; // indirizzo che ha funzionato l'ultima volta
 const K_BACKUP = 'forma:backup'; // copia di sicurezza dei dati dell'app
 const K_HTML = 'forma:html'; // ultima versione della webapp, per usarla senza connessione
-const VERSIONE = '1.5.1'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
+const VERSIONE = '1.5.2'; // versione dell'app (iPhone e Android), mostrata in Impostazioni
 
 // Le notifiche arrivano anche con l'app aperta
 Notifications.setNotificationHandler({
@@ -279,6 +279,20 @@ export default function App() {
         } catch {
           Share.share({ message: String(m.text || '') }).catch(() => {});
         }
+        return;
+      case 'shareimage':
+        // Cartolina della corsa: arriva come PNG in base64
+        try {
+          const nome = String(m.name || 'Forma.png').replace(/[^\w .\-]/g, '');
+          const bin = (globalThis as any).atob(String(m.b64 || ''));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const f = new File(Paths.cache, nome);
+          if (f.exists) f.delete();
+          f.create();
+          f.writeSync(bytes);
+          await Sharing.shareAsync(f.uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: nome });
+        } catch {}
         return;
       case 'share':
         Share.share({ message: String(m.text || '') }).catch(() => {});

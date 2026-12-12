@@ -2,7 +2,7 @@
   "expo": {
     "name": "Forma",
     "slug": "forma",
-    "version": "1.5.1",
+    "version": "1.5.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
     },
     "ios": {
       "bundleIdentifier": "it.alfonso.forma",
-      "buildNumber": "11",
+      "buildNumber": "12",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -27,7 +27,8 @@
           "location",
           "bluetooth-central",
           "audio"
-        ]
+        ],
+        "NSMotionUsageDescription": "Forma conta i passi durante la corsa per calcolare i passi al minuto."
       }
     },
     "plugins": [
@@ -82,12 +83,18 @@
           "neverForLocation": true,
           "bluetoothAlwaysPermission": "Forma si collega al tuo orologio o alla fascia cardio per leggere il battito durante l'allenamento."
         }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Forma conta i passi durante la corsa per calcolare i passi al minuto."
+        }
       ]
     ],
     "scheme": "forma",
     "android": {
       "package": "it.alfonso.forma",
-      "versionCode": 11,
+      "versionCode": 12,
       "permissions": [
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
@@ -103,7 +110,8 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.BLUETOOTH_SCAN",
-        "android.permission.BLUETOOTH_CONNECT"
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACTIVITY_RECOGNITION"
       ]
     }
   }

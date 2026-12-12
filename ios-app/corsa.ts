@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Speech from 'expo-speech';
+import { Pedometer } from 'expo-sensors';
 import { BleManager, type Device, type Subscription } from 'react-native-ble-plx';
 
 const TASK = 'forma-corsa';
@@ -43,6 +44,31 @@ let ultimoBpm = 0;
 let ultimoBpmT = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 let soloPrimoPiano: Location.LocationSubscription | null = null;
+// Contapassi del telefono: passi totali e passi al minuto (cadenza)
+let passiSub: { remove: () => void } | null = null;
+let passi = 0;
+let passiStoria: [number, number][] = [];
+async function avviaPassi() {
+  passi = 0; passiStoria = [];
+  try {
+    if (!(await Pedometer.isAvailableAsync())) return;
+    const p = await Pedometer.requestPermissionsAsync();
+    if (!p.granted) return;
+    passiSub = Pedometer.watchStepCount((r) => {
+      passi = r.steps;
+      const t = Date.now();
+      passiStoria.push([t, passi]);
+      while (passiStoria.length && t - passiStoria[0][0] > 30000) passiStoria.shift();
+    });
+  } catch {}
+}
+function cadenza() {
+  if (passiStoria.length < 2) return 0;
+  const a = passiStoria[0], b = passiStoria[passiStoria.length - 1];
+  const dt = (b[0] - a[0]) / 60000;
+  if (dt < 0.15 || Date.now() - b[0] > 8000) return 0;
+  return Math.round((b[1] - a[1]) / dt);
+}
 const ascoltatori = new Set<(e: Ev) => void>();
 const emetti = (e: Ev) => ascoltatori.forEach((f) => { try { f(e); } catch {} });
 export function ascolta(f: (e: Ev) => void) {
@@ -150,14 +176,14 @@ function ogniSecondo() {
 
 export function stato(conPunti = true): Ev {
   if (!R) return { t: 'stato', attiva: false };
-  const nuovi = conPunti ? R.pts.slice(inviati).map((p) => [p[0], p[1]]) : [];
+  const nuovi = conPunti ? R.pts.slice(inviati).map((p) => [p[0], p[1], p[3]]) : [];
   const da = inviati;
   if (conPunti) inviati = R.pts.length;
   const fase = R.piano.length && R.fase < R.piano.length ? { n: R.fase, nome: R.piano[R.fase][1], resta: Math.max(0, Math.round((R.faseFine - R.mov) / 1000)), tot: R.piano.length } : null;
   return {
     t: 'stato', attiva: R.attiva, tipo: R.tipo, inizio: R.inizio, pausa: R.pausa, auto: R.auto,
     mov: R.mov, dist: Math.round(R.dist), km: R.km, kmHr: R.kmHr, bpm: Date.now() - ultimoBpmT < 8000 ? ultimoBpm : 0,
-    da, nuovi, n: R.pts.length, fase, voce: R.voce, gps: !!R.ultimo, primoPiano: !!soloPrimoPiano,
+    da, nuovi, n: R.pts.length, fase, voce: R.voce, gps: !!R.ultimo, primoPiano: !!soloPrimoPiano, passi, cad: cadenza(), hrOk: Date.now() - ultimoBpmT < 8000,
   };
 }
 
@@ -207,6 +233,7 @@ export async function inizia(o: { tipo?: string; piano?: Fase[]; voce?: boolean 
   };
   inviati = 0;
   const err = await avviaGps();
+  avviaPassi();
   if (err) { R = null; return emetti({ t: 'errore', errore: err }); }
   if (R.piano.length) {
     R.faseFine = R.piano[0][0] * 1000;
@@ -239,7 +266,10 @@ export async function termina(): Promise<Ev> {
   await fermaGps();
   const r = R;
   r.attiva = false;
-  const fine = { tipo: r.tipo, inizio: r.inizio, fine: Date.now(), mov: r.mov, dist: Math.round(r.dist), pts: r.pts, hr: r.hr, km: r.km, kmHr: r.kmHr, piano: r.piano.length };
+  passiSub?.remove(); passiSub = null;
+  let passiTot = passi;
+  if (Platform.OS === 'ios') { try { passiTot = Math.max(passiTot, (await Pedometer.getStepCountAsync(new Date(r.inizio), new Date())).steps); } catch {} }
+  const fine = { tipo: r.tipo, inizio: r.inizio, fine: Date.now(), mov: r.mov, dist: Math.round(r.dist), pts: r.pts, hr: r.hr, km: r.km, kmHr: r.kmHr, piano: r.piano.length, passi: passiTot };
   if (r.voce) Speech.speak(`Fine. ${(r.dist / 1000).toFixed(2).replace('.', ',')} chilometri in ${tempoParlato(r.mov)}.`, { language: 'it-IT' });
   R = null;
   inviati = 0;
@@ -260,6 +290,7 @@ export async function riprendi() {
     R.pausa = true; // non sappiamo cosa è successo nel frattempo: riparte in pausa
     inviati = 0;
     await avviaGps();
+    avviaPassi();
     if (timer) clearInterval(timer);
     timer = setInterval(ogniSecondo, 1000);
   } catch {}
@@ -365,13 +396,31 @@ export async function collega(id: string, automatico = false) {
       emetti({ t: 'hrstato', stato: 'perso', id });
       riprova(id);
     });
-    // Collegato ma muto per 20 secondi (orologio in standby): si ricollega da capo
+    // Collegato ma muto (orologio a schermo spento): prima riattiva le notifiche del battito,
+    // solo dopo un minuto di silenzio rifà il collegamento da capo
     if (controllo) clearInterval(controllo);
+    let riabbonato = false;
+    let ultimoRssi = Date.now();
     controllo = setInterval(async () => {
       if (!dispositivo || vuoleId !== id) { if (controllo) clearInterval(controllo); controllo = null; return; }
-      if (Date.now() - ultimoDato > 20000) {
+      // Tiene sveglio il collegamento: legge il segnale ogni 20 secondi (alcuni orologi chiudono i collegamenti inattivi)
+      if (Date.now() - ultimoRssi > 20000) { ultimoRssi = Date.now(); dispositivo.readRSSI().catch(() => {}); }
+      const zitto = Date.now() - ultimoDato;
+      if (zitto > 25000 && !riabbonato) {
+        riabbonato = true;
         emetti({ t: 'hrstato', stato: 'muto', id });
+        try {
+          monitor?.remove();
+          monitor = dispositivo.monitorCharacteristicForService(HR_SVC, HR_CHR, (err, ch) => {
+            if (err) return;
+            ultimoDato = Date.now();
+            riabbonato = false;
+            leggiBpm(ch?.value ?? null);
+          });
+        } catch {}
+      } else if (zitto > 60000) {
         ultimoDato = Date.now();
+        riabbonato = false;
         try { await dispositivo.cancelConnection(); } catch {}
       }
     }, 5000);
