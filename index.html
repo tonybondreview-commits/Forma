@@ -589,7 +589,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.12-3";
+const WEB_VER="2026.12.12-4";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -1664,10 +1664,9 @@ function runEv(e){
   if(e.t==="hr"){RHR.bpm=e.bpm;RHR.at=Date.now();if(RHR.stato!=="ok"){RHR.stato="ok"}const el=$("#rbpm");if(el){const z=zona(e.bpm);el.textContent=e.bpm;const zz=$("#rzona");if(zz&&z){zz.textContent=`Zona ${z[0]} · ${z[1]}`;zz.style.color=z[2]}}
     const sb=$("#hrset");if(sb&&RV==="setup")sb.innerHTML=hrLine();return}
   if(e.t==="hrlista"){RHR.lista=e.lista||[];RHR.cerco=!e.fine&&!e.errore;if(e.errore)RHR.err=e.errore==="spento"?"Il Bluetooth è spento":e.errore==="permesso"?"Serve il permesso Bluetooth":"Ricerca non riuscita";if($("#hrmod"))hrModal();return}
-  if(e.t==="hrstato"){const era=RHR.stato;RHR.stato=e.stato==="muto"?"perso":e.stato;if(e.stato==="ok"){RHR.nome=e.nome;S.settings.hrDev={id:e.id,nome:e.nome};save();if($("#hrmod"))closeModal();toast(`${e.nome} collegato`);haptic("success")}
+  if(e.t==="hrstato"){const era=RHR.stato;RHR.stato=e.stato==="muto"?"perso":e.stato;if(e.stato==="ok"){RHR.nome=e.nome;S.settings.hrDev={id:e.id,nome:e.nome};save();if($("#hrmod")){closeModal();toast(`${e.nome} collegato`);haptic("success")}}
     if(e.stato==="errore"&&$("#hrmod")){RHR.err="Collegamento non riuscito: attiva la trasmissione del battito sull'orologio e riprova";hrModal()}
-    if((e.stato==="perso"||e.stato==="muto")&&era==="ok"&&RS)toast("Orologio in standby: mi ricollego da solo");
-    if(e.stato==="ok"&&era==="perso"&&RS)toast("Orologio di nuovo collegato");
+    // niente avvisi: lo stato si vede nel riquadro del battito
     const sb=$("#hrset");if(sb)sb.innerHTML=hrLine();return}
 }
 

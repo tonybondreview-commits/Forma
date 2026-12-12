@@ -1,6 +1,6 @@
 {
  "app": "1.5.1",
- "web": "2026.12.12-3",
+ "web": "2026.12.12-4",
  "nota": "La 1.5.1 ricollega da sola l'orologio quando va in standby.",
  "android": "1.5.1"
 }
