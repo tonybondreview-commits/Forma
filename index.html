@@ -401,7 +401,7 @@ b.gt{color:var(--gt)}b.wt{color:var(--warn)}
 :root{
   --lg-base:#06070b;
   --lg-mesh:radial-gradient(62% 48% at 8% 6%,rgba(52,168,96,.62),transparent 72%),radial-gradient(58% 46% at 96% 14%,rgba(64,104,236,.62),transparent 72%),radial-gradient(52% 44% at 84% 80%,rgba(176,92,230,.5),transparent 72%),radial-gradient(56% 50% at 6% 92%,rgba(16,150,170,.5),transparent 72%),radial-gradient(38% 32% at 52% 46%,rgba(166,242,74,.16),transparent 72%);
-  --lg-fill:rgba(26,28,36,.44);--lg-fill-hi:rgba(34,36,46,.62);--lg-sub:rgba(255,255,255,.10);
+  --lg-fill:rgba(26,28,36,.44);--lg-panel:rgba(30,33,44,.58);--lg-fill-hi:rgba(34,36,46,.62);--lg-sub:rgba(255,255,255,.10);
   --lg-top:inset 0 1.5px 1px rgba(255,255,255,.75);--lg-glow:inset 0 0 12px rgba(255,255,255,.25);--lg-low:inset 0 -1px 1px rgba(0,0,0,.28);
   --lg-drop:0 20px 40px rgba(0,0,0,.25);--lg-drop-s:0 8px 20px rgba(0,0,0,.22);
   --lg-rim:linear-gradient(135deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.22) 24%,rgba(255,255,255,0) 48%,rgba(255,255,255,.08) 70%,rgba(255,255,255,.62) 100%);
@@ -412,14 +412,14 @@ b.gt{color:var(--gt)}b.wt{color:var(--warn)}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]){
   --lg-base:#eaeff6;
   --lg-mesh:radial-gradient(62% 48% at 8% 6%,rgba(166,242,74,.62),transparent 72%),radial-gradient(58% 46% at 96% 14%,rgba(90,200,250,.6),transparent 72%),radial-gradient(52% 44% at 84% 82%,rgba(255,159,10,.4),transparent 72%),radial-gradient(56% 50% at 6% 92%,rgba(175,130,255,.45),transparent 72%),radial-gradient(40% 34% at 52% 46%,rgba(255,255,255,.7),transparent 72%);
-  --lg-fill:rgba(255,255,255,.52);--lg-fill-hi:rgba(255,255,255,.68);--lg-sub:rgba(255,255,255,.55);
+  --lg-fill:rgba(255,255,255,.52);--lg-panel:rgba(255,255,255,.64);--lg-fill-hi:rgba(255,255,255,.68);--lg-sub:rgba(255,255,255,.55);
   --lg-low:inset 0 -1px 1px rgba(0,0,0,.08);--lg-drop:0 20px 40px rgba(0,0,0,.14);--lg-drop-s:0 8px 20px rgba(30,40,80,.12);
   --lg-spot:rgba(255,255,255,.55);
   --card:var(--lg-fill);--card2:rgba(20,30,60,.07);--line:rgba(20,30,60,.10);--bg:var(--lg-base);--nav:var(--lg-fill-hi)}}
 :root[data-theme=light]{
   --lg-base:#eaeff6;
   --lg-mesh:radial-gradient(62% 48% at 8% 6%,rgba(166,242,74,.62),transparent 72%),radial-gradient(58% 46% at 96% 14%,rgba(90,200,250,.6),transparent 72%),radial-gradient(52% 44% at 84% 82%,rgba(255,159,10,.4),transparent 72%),radial-gradient(56% 50% at 6% 92%,rgba(175,130,255,.45),transparent 72%),radial-gradient(40% 34% at 52% 46%,rgba(255,255,255,.7),transparent 72%);
-  --lg-fill:rgba(255,255,255,.52);--lg-fill-hi:rgba(255,255,255,.68);--lg-sub:rgba(255,255,255,.55);
+  --lg-fill:rgba(255,255,255,.52);--lg-panel:rgba(255,255,255,.64);--lg-fill-hi:rgba(255,255,255,.68);--lg-sub:rgba(255,255,255,.55);
   --lg-low:inset 0 -1px 1px rgba(0,0,0,.08);--lg-drop:0 20px 40px rgba(0,0,0,.14);--lg-drop-s:0 8px 20px rgba(30,40,80,.12);
   --lg-spot:rgba(255,255,255,.55);
   --card:var(--lg-fill);--card2:rgba(20,30,60,.07);--line:rgba(20,30,60,.10);--bg:var(--lg-base);--nav:var(--lg-fill-hi)}
@@ -429,7 +429,7 @@ b.gt{color:var(--gt)}b.wt{color:var(--warn)}
 html{background:var(--lg-base)}
 html,body{background-color:var(--lg-base)}
 body{background:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif}
-body::before{content:"";position:fixed;inset:-10%;z-index:-1;background:var(--lg-mesh),var(--lg-base);pointer-events:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--lg-mesh),var(--lg-base);pointer-events:none;transform:translateZ(0);will-change:transform}
 #wo,#quiz,#run{background:var(--lg-mesh),var(--lg-base)}
 h1,h2,.sg,.rbig b,.r3 b,.r6 b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;letter-spacing:-.022em}
 h1{font-weight:800}
@@ -437,15 +437,15 @@ h1{font-weight:800}
 /* Pannelli e controlli di primo livello: vetro completo */
 .card,.icon,#modal .box,.htiles>div,.days7,.fchip,.sumg div,.streaks div,.stats div,.seg,.seg3,.days button,.motiv,.dietcard,.wopick,.wofoto,.rtipi button,.rchip,.rround,.rlayers button,.rtarget,.opt,
 .soft:not(.card .soft):not(#modal .soft),.chip:not(.card .chip){
-  position:relative;isolation:isolate;background:var(--lg-fill);
-  -webkit-backdrop-filter:blur(28px) saturate(210%) contrast(105%);backdrop-filter:blur(28px) saturate(210%) contrast(105%);
+  position:relative;isolation:isolate;background:var(--lg-panel);
   box-shadow:var(--lg-top),var(--lg-glow),var(--lg-low),var(--lg-drop-s);
-  transition:transform .5s var(--lg-ease),box-shadow .5s var(--lg-ease),background-color .35s var(--lg-ease)}
-.card,#modal .box,.days7,.seg,.seg3,.motiv,.dietcard{box-shadow:var(--lg-top),var(--lg-glow),var(--lg-low),var(--lg-drop)}
+  transition:transform .5s var(--lg-ease)}
+.card,.days7,.seg,.seg3,.motiv,.dietcard{box-shadow:var(--lg-top),var(--lg-glow),var(--lg-low),0 10px 26px rgba(0,0,0,.16)}
+#modal .box{box-shadow:var(--lg-top),var(--lg-glow),var(--lg-low),var(--lg-drop);-webkit-backdrop-filter:blur(28px) saturate(210%) contrast(105%);backdrop-filter:blur(28px) saturate(210%) contrast(105%)}
 .card{border-radius:26px}#modal .box{border-radius:32px;background:var(--lg-fill-hi)}
 /* Rifrazione liquida: su Chromium (Android) lo sfondo passa anche nella lente SVG */
-.lg-refract .card,.lg-refract #modal .box,.lg-refract nav,.lg-refract .seg3,.lg-refract .seg{
-  backdrop-filter:url(#lg-refract) blur(28px) saturate(210%) contrast(105%)}
+/* Rifrazione SVG solo sulla finestra in primo piano (ferma, quindi non costa mentre si scorre) */
+.lg-refract #modal .box{backdrop-filter:url(#lg-refract) blur(28px) saturate(210%) contrast(105%)}
 /* Fill su vetro (niente vetro su vetro) */
 .card .soft,#modal .soft,.card .chip,.card .opt,.card .fchip,input,textarea,select,.mini3>div{
   background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.12)}
@@ -455,7 +455,8 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 1px 0 rg
 .card::after,.icon::after,#modal .box::after,.htiles>div::after,.days7::after,.fchip::after,.sumg div::after,.streaks div::after,.stats div::after,.seg::after,.seg3::after,.days button::after,.motiv::after,.dietcard::after,.wopick::after,.wofoto::after,.rtipi button::after,.rchip::after,.rround::after,.rlayers button::after,.rtarget::after,.opt::after,nav::after,.btn::after,.soft::after,#toast::after,#runpill::after,.wohero::after,.rfase::after{
   content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--lg-rim);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  filter:url(#lg-edge);pointer-events:none;z-index:2}
+  pointer-events:none;z-index:2}
+nav::after,#modal .box::after{filter:url(#lg-edge)}
 /* Spotlight speculare che segue il dito o il cursore */
 .card::before,.icon::before,#modal .box::before,.seg3::before,.seg::before,.rtipi button::before,.wopick::before,.opt::before,.btn::before,.soft::before,.wohero::before,.days button::before,.fchip::before,.rfase::before{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;
@@ -464,10 +465,9 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 1px 0 rg
 
 /* Pulsanti: vetro tinto per l'azione principale, fisica elastica */
 .btn,.soft,.chip,.icon,.opt,.fchip,.wopick,.rtipi button,.days button,.seg button,.seg3 button,nav button,.rlayers button,.rround,.whplay,.c5kbtn,.rlist button{
-  transition:transform .55s var(--lg-ease),background-color .35s var(--lg-ease),box-shadow .5s var(--lg-ease),color .3s}
+  transition:transform .45s var(--lg-ease)}
 .btn{position:relative;isolation:isolate;background:color-mix(in srgb,var(--g) 84%,transparent);color:var(--btxt);
-  -webkit-backdrop-filter:blur(20px) saturate(210%);backdrop-filter:blur(20px) saturate(210%);
-  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 0 12px rgba(255,255,255,.25),inset 0 -1px 1px rgba(0,0,0,.18),0 10px 24px color-mix(in srgb,var(--g) 35%,transparent)}
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 0 12px rgba(255,255,255,.25),inset 0 -1px 1px rgba(0,0,0,.18),0 8px 18px color-mix(in srgb,var(--g) 35%,transparent)}
 .btn.pink{background:color-mix(in srgb,var(--p) 84%,transparent);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 0 12px rgba(255,255,255,.25),0 10px 24px color-mix(in srgb,var(--p) 35%,transparent)}
 .soft{position:relative;isolation:isolate}
 button:active,.btn:active,.soft:active,.icon:active,.opt:active,.wopick:active,.rtipi button:active,.whplay:active,nav button:active{transform:scale(.955)}
@@ -490,16 +490,15 @@ nav button.on{background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255
 
 /* Superfici tinte (vetro verde): eroe allenamento, intervalli */
 .wohero,.rfase.c{position:relative;isolation:isolate;background:color-mix(in srgb,var(--g) 80%,transparent);
-  -webkit-backdrop-filter:blur(28px) saturate(210%);backdrop-filter:blur(28px) saturate(210%);
-  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 0 12px rgba(255,255,255,.25),var(--lg-drop)}
-.rfase{position:relative;isolation:isolate;background:var(--lg-fill);-webkit-backdrop-filter:blur(28px) saturate(210%);backdrop-filter:blur(28px) saturate(210%);box-shadow:var(--lg-top),var(--lg-glow),var(--lg-drop-s)}
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 0 12px rgba(255,255,255,.25),0 10px 26px rgba(0,0,0,.16)}
+.rfase{position:relative;isolation:isolate;background:var(--lg-panel);box-shadow:var(--lg-top),var(--lg-glow),var(--lg-drop-s)}
 .whplay{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 18px rgba(0,0,0,.25)}
 
 /* Segmenti: la scelta attiva è una goccia di vetro */
 .seg3 button.on,.seg button.on{background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 10px rgba(255,255,255,.14),0 4px 10px rgba(0,0,0,.12)}
 
 /* Interruttori in stile iOS */
-.tgl input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;width:52px;height:32px;flex:none;margin:0;border-radius:16px;padding:0;
+.tgl input[type=checkbox]{-webkit-backdrop-filter:none;-webkit-appearance:none;appearance:none;position:relative;width:52px;height:32px;flex:none;margin:0;border-radius:16px;padding:0;
   background:var(--card2);box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 0 0 .5px rgba(255,255,255,.15);transition:background-color .4s var(--lg-ease);cursor:pointer}
 .tgl input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:14px;background:rgba(255,255,255,.92);
   box-shadow:inset 0 1px 1px rgba(255,255,255,1),0 3px 8px rgba(0,0,0,.28);transition:transform .5s var(--lg-ease),width .3s var(--lg-ease)}
@@ -517,9 +516,9 @@ nav button.on{background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255
 @media (prefers-reduced-transparency:reduce){
   .card,.icon,#modal .box,nav,.seg3,.seg,.soft,.btn,.chip,.opt,.fchip,.wopick,.rtipi button,.days7,.htiles>div,.sumg div,.streaks div,.stats div,.motiv,.dietcard,.wofoto,.days button,#toast,.wohero,.rfase{
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  :root{--lg-fill:#1b1d24;--lg-fill-hi:#1f2129}
-  :root[data-theme=light]{--lg-fill:#fbfcfe;--lg-fill-hi:#fff}}
-@media (prefers-reduced-transparency:reduce) and (prefers-color-scheme:light){:root:not([data-theme=dark]){--lg-fill:#fbfcfe;--lg-fill-hi:#fff}}
+  :root{--lg-fill:#1b1d24;--lg-fill-hi:#1f2129;--lg-panel:#1b1d24}
+  :root[data-theme=light]{--lg-fill:#fbfcfe;--lg-fill-hi:#fff;--lg-panel:#fbfcfe}}
+@media (prefers-reduced-transparency:reduce) and (prefers-color-scheme:light){:root:not([data-theme=dark]){--lg-fill:#fbfcfe;--lg-fill-hi:#fff;--lg-panel:#fbfcfe}}
 @media (prefers-contrast:more){.card::after,nav::after,#modal .box::after,.btn::after,.soft::after{background:rgba(255,255,255,.85);filter:none}}
 @media (prefers-reduced-motion:reduce){.card::before,.btn::before,.soft::before{display:none}}
 .rchip,.rround,.rlayers button{color:var(--ink)}.rchip.hr{color:var(--pt)}.rchip.hr.off{color:var(--mute)}.rlayers button.on{background:color-mix(in srgb,#a6f24a 86%,transparent);color:#0b1204}
@@ -769,7 +768,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.17-1";
+const WEB_VER="2026.12.17-2";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
