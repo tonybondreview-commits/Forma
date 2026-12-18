@@ -532,6 +532,10 @@ nav button.on{background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255
 .pdpage img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:18px;background:var(--card2);box-shadow:var(--lg-top,none),0 8px 20px rgba(0,0,0,.18)}
 .pdx{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:0;padding:0;border-radius:17px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1}
 .pdadd{cursor:pointer;justify-content:center;aspect-ratio:3/4;border-radius:18px;border:2px dashed var(--line);background:var(--lg-sub,var(--card2));color:var(--gt);font-weight:600}.pdadd b{font-size:42px;line-height:1}
+.mis5{grid-template-columns:repeat(4,1fr)}
+.cbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 10px}.cbig>div{display:flex;flex-direction:column}.cbig b{font:800 34px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}.cbig b small{font-size:18px;color:var(--mute)}.cbig span{font-size:13px;color:var(--mute)}
+.cbar{position:relative;height:12px;border-radius:6px;background:color-mix(in srgb,var(--g) 55%,transparent);overflow:visible}.cbar i{display:block;height:100%;border-radius:6px 0 0 6px;background:var(--o)}.cbar em{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;background:var(--ink)}
+.r6.comp{margin-top:14px}.r6.comp b{font-size:20px}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -779,7 +783,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.18-2";
+const WEB_VER="2026.12.18-3";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -1120,6 +1124,7 @@ function viewProgressi(){
   </section>
   ${recapCard(recapW&&recapW<=weekStart(todayKey())?recapW:recapWhich(),false)}
   ${bodyCard()}
+  ${compCard()}
   ${S.diet?`<section class="card"><div class="row sp"><h2>Controllo settimanale</h2><span class="sub">${(S.checks||[]).length?"ultimo: "+shortDate(S.checks[S.checks.length-1].d):"mai fatto"}</span></div>
     <p class="sub" style="margin:6px 0 12px">${checkDue()?"È passata una settimana: è il momento di farlo.":"Il prossimo tra "+(7-diffDays((S.checks||[]).length?S.checks[S.checks.length-1].d:S.diet.created,todayKey()))+" giorni. Puoi farlo anche prima."} Obiettivo attuale: ${fmt0(S.diet.calc.kcal)} kcal.</p>
     <button class="${checkDue()?"btn":"soft"} full" data-act="check" style="width:100%">Fai il controllo</button></section>`:""}
@@ -1700,7 +1705,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-dloc],[d
   if(b.dataset.dloc!=null)portionModal(dPick[+b.dataset.dloc]);else portionModal(window.__offL[+b.dataset.doff])});
 
 /* =============== MISURE E FOTO DEL CORPO =============== */
-const MIS=[["vita","Vita"],["fianchi","Fianchi"],["petto","Petto"],["braccio","Braccio"],["coscia","Coscia"]];
+const MIS=[["vita","Vita"],["addome","Addome"],["fianchi","Fianchi"],["collo","Collo"],["polso","Polso"],["petto","Petto"],["braccio","Braccio"],["coscia","Coscia"]];
 let bodyTmp=null,bodyCmp=null,recapW=null;
 function fotoAll(){try{return JSON.parse(localStorage.getItem("forma-foto")||"{}")}catch(e){return {}}}
 function fotoSet(d,url){const F=fotoAll();if(url)F[d]=url;else delete F[d];try{localStorage.setItem("forma-foto",JSON.stringify(F));return true}catch(e){toast("Memoria piena: elimina qualche foto vecchia");return false}}
@@ -1722,13 +1727,15 @@ function bodyModal(){
   const L=bodyList(),last=L[L.length-1]||{},t=todayKey(),cur=L.find(x=>x.d===t)||{};bodyTmp={foto:fotoAll()[t]||null};
   $("#mbox").innerHTML=`<h2>Misure di oggi</h2><p class="sub" style="margin:4px 0 10px">In centimetri, col metro da sarta appoggiato senza stringere. Lascia vuoto quello che non misuri.</p>
   <div class="mgrid">${MIS.map(([k,l])=>`<label class="f">${l}<input type="text" inputmode="decimal" data-mis="${k}" value="${cur[k]??""}" placeholder="${last[k]?fmt(last[k],last[k]%1?1:0):""}"></label>`).join("")}</div>
-  <p class="sub" style="font-size:13px;margin:-4px 0 10px">Vita: all'altezza dell'ombelico. Fianchi: nel punto più largo. Braccio e coscia: a metà, sempre dallo stesso lato.</p>
+  <p class="sub" style="font-size:13px;margin:-4px 0 10px">Vita: nel punto più stretto. Addome: all'altezza dell'ombelico. Fianchi: nel punto più largo. Collo: appena sotto il pomo d'Adamo. Polso: dietro l'osso. Braccio e coscia: a metà, sempre dallo stesso lato.</p>
+  ${(()=>{const sx=chiSono().sx,pl=cur.pl||{};return `<details class="man" style="margin:0 0 10px" ${cur.pl?"open":""}><summary>Ho il plicometro (pliche in mm)</summary><div class="mgrid" style="margin-top:8px">${PLICHE[sx].map(([k,l])=>`<label class="f">${l}<input type="text" inputmode="decimal" data-pli="${k}" value="${pl[k]??""}"></label>`).join("")}</div><p class="sub" style="font-size:12px;margin:0">Lato destro, pizzica la pelle col grasso sotto, misura dopo 2 secondi. Fai la media di due misure.</p></details>`})()}
   <label class="fpick">${bodyTmp.foto?`<img src="${bodyTmp.foto}" alt="">`:`<span>+ Aggiungi una foto</span><small>Di fronte, stessa luce e posizione ogni volta. Resta solo su questo telefono.</small>`}<input type="file" accept="image/*" data-bodyfoto="1" hidden></label>
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="soft" data-act="close">Annulla</button><button class="btn" data-act="bodysave">Salva</button></div>`;
   $("#modal").classList.add("show");
 }
 function bodySave(){const t=todayKey(),e={d:t};let any=false;
-  document.querySelectorAll("[data-mis]").forEach(i=>{const v=num(i.value);if(v>20&&v<250){e[i.dataset.mis]=v;any=true}});
+  document.querySelectorAll("[data-mis]").forEach(i=>{const v=num(i.value);if(v>=10&&v<250){e[i.dataset.mis]=v;any=true}});
+  const pl={};document.querySelectorAll("[data-pli]").forEach(i=>{const v=num(i.value);if(v>=2&&v<=80)pl[i.dataset.pli]=v});if(Object.keys(pl).length){e.pl=pl;any=true}
   if(!any&&!bodyTmp.foto){toast("Scrivi almeno una misura");return}
   S.body=(S.body||[]).filter(x=>x.d!==t);if(any)S.body.push(e);if(e.vita){rec(t,true).vita=e.vita}
   if(bodyTmp.foto&&!fotoSet(t,bodyTmp.foto))return;
@@ -2335,6 +2342,54 @@ document.addEventListener("change",async ev=>{const t=ev.target;
 async function pdRun(){const files=PDs.files.map(x=>x.f);if(!files.length)return;PDs.n=files.length;PDs.step="ocr";pdDraw();
   try{const txt=await pdOcr(files);PDs.text=txt;PDs.step="review";pdDraw()}
   catch(e){PDs.step="pages";pdDraw();toast(/rete/.test(e.message)?"Serve internet per la prima lettura":"Non riesco a leggere la foto: prova a incollare il testo")}}
+
+/* =============== COMPOSIZIONE CORPOREA dalle misure =============== */
+const PLICHE={m:[["petto","Petto (pettorale)"],["addome","Addome"],["coscia","Coscia"]],f:[["tricipite","Tricipite"],["soprailiaca","Soprailiaca"],["coscia","Coscia"]]};
+function chiSono(){const a=(S.diet&&S.diet.a)||(S.dietGen&&S.dietGen.a)||{};return{sx:a.sesso==="f"?"f":"m",eta:+a.eta||null,h:+a.altezza||+S.settings.height||null}}
+function misUltima(k){const x=bodyFirstLast(k);return x?x.l[k]:null}
+function pliUltime(sx){const L=bodyList().filter(x=>x.pl&&PLICHE[sx].every(([k])=>x.pl[k]>0));return L.length?L[L.length-1]:null}
+// massa grassa %: plicometro (Jackson-Pollock 3) > metro con il collo (US Navy) > metro sull'addome (YMCA)
+function grassoPct(sx,eta,h,w,m,pl){
+  if(pl&&eta){const s=PLICHE[sx].reduce((t,[k])=>t+pl[k],0);const D=sx==="m"?1.10938-.0008267*s+.0000016*s*s-.0002574*eta:1.0994921-.0009929*s+.0000023*s*s-.0001392*eta;return{v:495/D-450,met:"plicometro, 3 pliche (Jackson-Pollock)",err:3}}
+  const ad=m.addome||m.vita;
+  if(sx==="m"&&m.collo&&ad&&h&&ad>m.collo)return{v:495/(1.0324-.19077*Math.log10(ad-m.collo)+.15456*Math.log10(h))-450,met:"metro: addome e collo (formula della Marina USA)",err:3.5};
+  if(sx==="f"&&m.collo&&m.vita&&m.fianchi&&h)return{v:495/(1.29579-.35004*Math.log10(m.vita+m.fianchi-m.collo)+.221*Math.log10(h))-450,met:"metro: vita, fianchi e collo (formula della Marina USA)",err:3.5};
+  if(ad&&w){const lb=w*2.20462,wi=ad/2.54;return{v:((sx==="m"?-98.42:-76.76)+4.15*wi-.082*lb)/lb*100,met:`metro: ${m.addome?"addome":"vita"} e peso (formula YMCA)`,err:4.5}}
+  return null}
+function composizione(){const P=chiSono(),w=+lastWeight()||null;if(!w||!P.h)return null;
+  const m={};["vita","addome","fianchi","collo","polso"].forEach(k=>m[k]=misUltima(k));const plE=pliUltime(P.sx);
+  const g=grassoPct(P.sx,P.eta,P.h,w,m,plE&&plE.pl);
+  const R={P,w,m,bmi:w/((P.h/100)**2),bsa:Math.sqrt(w*P.h/3600)};
+  if(g&&g.v>3&&g.v<60){R.fat=g;R.fm=w*g.v/100;R.ffm=w-R.fm;R.ideale=P.sx==="m"?15:25;R.pesoOk=R.ffm/(1-R.ideale/100)}
+  if(m.vita&&m.fianchi){R.whr=m.vita/m.fianchi;R.whrRisk=R.whr>(P.sx==="m"?.9:.85)}
+  if(m.vita)R.whtr=m.vita/P.h;
+  if(m.polso){const r=P.h/m.polso;R.frame=P.sx==="m"?(r>10.4?"minuta":r>=9.6?"media":"robusta, ossa grandi"):(r>11?"minuta":r>=10.1?"media":"robusta, ossa grandi");R.r=r}
+  if(P.eta)R.bmr=P.sx==="m"?66.47+13.75*w+5.003*P.h-6.755*P.eta:655.1+9.563*w+1.85*P.h-4.676*P.eta;
+  if(R.ffm)R.bmrKM=370+21.6*R.ffm;
+  // andamento della massa grassa nelle misure passate
+  R.storia=bodyList().map(e=>{const pw=pesoAt(e.d)||w,mm={};["vita","addome","fianchi","collo"].forEach(k=>mm[k]=e[k]||null);const gg=grassoPct(P.sx,P.eta,P.h,pw,mm,e.pl&&PLICHE[P.sx].every(([k])=>e.pl[k]>0)?e.pl:null);return gg?{d:e.d,v:gg.v}:null}).filter(Boolean);
+  return R}
+function compCard(){const L=bodyList();if(!L.length)return "";const R=composizione();
+  if(!R)return `<section class="card"><h2>Composizione corporea</h2><p class="sub" style="margin:6px 0 0">Per calcolarla servono altezza e peso: completa il profilo in Impostazioni.</p></section>`;
+  const f1=x=>fmt(x,1),f2=x=>fmt(x,2),cell=(v,l,c)=>`<div><b${c?` style="color:${c}"`:""}>${v}</b><span>${l}</span></div>`;
+  const miss=[];if(!R.m.collo)miss.push("collo");if(!R.m.addome)miss.push("addome");if(!R.m.polso)miss.push("polso");if(!R.m.fianchi)miss.push("fianchi");
+  return `<section class="card"><div class="row sp"><h2>Composizione corporea</h2><span class="sub" style="font-size:13px">stima</span></div>
+  ${R.fat?`<div class="cbig"><div><b>${f1(R.fat.v)}<small>%</small></b><span>massa grassa · ${f1(R.fm)} kg</span></div><div><b>${f1(100-R.fat.v)}<small>%</small></b><span>massa magra · ${f1(R.ffm)} kg</span></div></div>
+   <div class="cbar"><i style="width:${Math.min(100,R.fat.v)}%"></i><em style="left:${R.ideale}%"></em></div>
+   <div class="row sp sub" style="font-size:12px;margin-top:4px"><span>grasso</span><span>desiderabile ${R.ideale}% · con il ${R.ideale}% peseresti ${f1(R.pesoOk)} kg</span></div>
+   ${R.storia.length>1?`<div class="sub" style="font-size:13px;margin-top:10px">Massa grassa nel tempo: ${R.storia.map(x=>f1(x.v)+"%").slice(-4).join(" → ")}</div>${spark(R.storia.map(x=>({v:x.v})),"v")}`:""}`
+   :`<p class="sub" style="margin:6px 0 10px">Per la massa grassa misura almeno l'addome (meglio anche il collo).</p>`}
+  <div class="r6 comp">
+   ${cell(f1(R.bmi),"BMI")}
+   ${R.whr?cell(f2(R.whr),"vita/fianchi · "+(R.whrRisk?"rischio aumentato":"nella norma"),R.whrRisk?"var(--warn)":""):cell("—","vita/fianchi")}
+   ${R.whtr?cell(f2(R.whtr),"vita/altezza · "+(R.whtr>.5?"sopra 0,5":"sotto 0,5"),R.whtr>.5?"var(--warn)":""):cell("—","vita/altezza")}
+   ${cell(R.frame?cap(R.frame.split(",")[0]):"—","corporatura"+(R.frame&&/ossa/.test(R.frame)?" · ossa grandi":""))}
+   ${cell(fmt(R.bsa,3)+" m²","superficie corporea")}
+   ${cell(R.bmr?fmt0(Math.round(R.bmr/10)*10):"—","metabolismo basale (kcal)")}
+  </div>
+  ${R.fat?`<p class="sub" style="font-size:12px;margin:10px 0 0">Calcolata con ${R.fat.met}: margine di circa ±${fmt(R.fat.err,1)} punti. ${R.bmrKM?`Metabolismo basale dalla massa magra: ${fmt0(Math.round(R.bmrKM/10)*10)} kcal.`:""} Una bioimpedenza o una plicometria fatta dalla nutrizionista restano più affidabili.</p>`:""}
+  ${miss.length?`<p class="sub" style="font-size:13px;margin:8px 0 0">Per una stima più precisa misura anche: ${miss.join(", ")}.</p>`:""}
+  </section>`}
 
 /* =============== RICETTARIO =============== */
 let rxQT=null;
