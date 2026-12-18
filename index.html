@@ -528,6 +528,10 @@ nav button.on{background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255
 .pdmeal{padding:10px 0;border-top:1px dashed var(--line);font-size:15px;line-height:1.4}.pdmeal:first-of-type{border-top:0}.pdmeal .kc{font-size:13px;color:var(--mute)}
 .pdalt{font-size:14px;color:var(--mute);margin-top:3px}.pdwarn{font-size:13px;color:var(--warn);margin-top:4px;font-weight:600}
 #pd textarea{width:100%;font:15px/1.45 ui-monospace,Menlo,monospace}
+.pdpages{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pdpage{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.pdpage img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:18px;background:var(--card2);box-shadow:var(--lg-top,none),0 8px 20px rgba(0,0,0,.18)}
+.pdx{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:0;padding:0;border-radius:17px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1}
+.pdadd{cursor:pointer;justify-content:center;aspect-ratio:3/4;border-radius:18px;border:2px dashed var(--line);background:var(--lg-sub,var(--card2));color:var(--gt);font-weight:600}.pdadd b{font-size:42px;line-height:1}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -775,7 +779,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.18-1";
+const WEB_VER="2026.12.18-2";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
@@ -2285,16 +2289,21 @@ async function pdOcr(files){await pdLoadOcr();
 function pdProg(i,p){const el=$("#pdprog");if(el)el.textContent=`Leggo ${PDs.n>1?`il foglio ${i+1} di ${PDs.n}`:"il foglio"}… ${Math.round(p*100)}%`;const b=$("#pdbar");if(b)b.style.width=Math.round(((i+p)/PDs.n)*100)+"%"}
 
 /* --- schermate --- */
-let PDs={step:"start",text:"",ripeti:true,n:1,page:0};
-function pdOpen(text){PDs={step:text?"review":"start",text:text||"",ripeti:S.diet&&S.diet.personale?S.diet.personale.ripeti!==false:true,n:1,page:0};$("#pd").classList.add("show");document.body.style.overflow="hidden";pdDraw()}
+let PDs={step:"start",text:"",ripeti:true,n:1,page:0,files:[]};
+function pdOpen(text){(PDs.files||[]).forEach(f=>{try{URL.revokeObjectURL(f.u)}catch(e){}});PDs={step:text?"review":"start",text:text||"",ripeti:S.diet&&S.diet.personale?S.diet.personale.ripeti!==false:true,n:1,page:0,files:[]};$("#pd").classList.add("show");document.body.style.overflow="hidden";pdDraw()}
 function pdClose(){$("#pd").classList.remove("show");document.body.style.overflow=""}
 function pdDraw(){const el=$("#pd");const top=`<div class="rtop"><button class="link" data-act="pdclose">Chiudi</button><b>La tua dieta in Forma</b><span style="width:56px"></span></div>`;
   if(PDs.step==="start"){el.innerHTML=`${top}<div class="rbody"><h1 style="font-size:30px;margin:4px 0 6px">Hai una dieta del nutrizionista?</h1>
     <p class="sub" style="font-size:15px;margin:0 0 16px">Fotografa i fogli: Forma legge giorni, pasti e grammi, stima le calorie e la mette nel menu, nella spesa e in Oggi. Le foto restano sul telefono.</p>
-    <label class="btn pdbig"><input type="file" accept="image/*" multiple data-pdfile hidden><b>Fotografa i fogli</b><small>Una foto per pagina, anche più di una</small></label>
+    <label class="btn pdbig"><input type="file" accept="image/*" multiple data-pdfile hidden><b>Fotografa i fogli</b><small>Una pagina alla volta: dopo la prima puoi aggiungere le altre</small></label>
     <button class="soft pdbig" data-act="pdpaste"><b>Incolla il testo</b><small>Il modo più preciso, se il testo ce l'hai già</small></button>
     <section class="card rc"><h2 style="font-size:17px">Il trucco dell'iPhone</h2><p class="sub" style="font-size:14px;margin:6px 0 0">Apri la foto della dieta in Foto, tieni premuto sul testo, scegli <b>Seleziona tutto</b> e <b>Copia</b>. Poi qui tocca <b>Incolla il testo</b>. Sul Pixel fai lo stesso con Google Lens.</p></section>
     <section class="card rc"><h2 style="font-size:17px">Per una foto leggibile</h2><p class="sub" style="font-size:14px;margin:6px 0 0">Foglio ben disteso sul tavolo, luce dall'alto senza ombre, telefono dritto sopra il foglio.</p></section></div>`;return}
+  if(PDs.step==="pages"){const F=PDs.files;el.innerHTML=`${top}<div class="rbody"><h1 style="font-size:28px;margin:4px 0 6px">${F.length===1?"1 pagina":F.length+" pagine"}</h1>
+    <p class="sub" style="font-size:15px;margin:0 0 14px">Se la dieta continua su altri fogli, aggiungili qui. Quando ci sono tutti, tocca Leggi.</p>
+    <div class="pdpages">${F.map((f,i)=>`<div class="pdpage"><img src="${f.u}" alt="Pagina ${i+1}"><span>Pagina ${i+1}</span><button class="pdx" data-act="pdrm" data-i="${i}" aria-label="Togli la pagina ${i+1}">×</button></div>`).join("")}
+     <label class="pdpage pdadd"><input type="file" accept="image/*" multiple data-pdfile hidden><b>+</b><span>Aggiungi pagina</span></label></div></div>
+    <div class="rfoot"><button class="btn rgo" data-act="pdocr" ${F.length?"":"disabled"}>Leggi ${F.length===1?"la pagina":"le "+F.length+" pagine"}</button></div>`;return}
   if(PDs.step==="paste"){el.innerHTML=`${top}<div class="rbody"><h1 style="font-size:28px;margin:4px 0 10px">Incolla la dieta</h1><textarea id="pdtxt" rows="16" placeholder="LUNEDÌ&#10;COLAZIONE: pane 60 g + prosciutto crudo&#10;PRANZO: pasta 70 g + verdure&#10;…">${esc(PDs.text)}</textarea></div><div class="rfoot"><button class="btn rgo" data-act="pdread">Leggi la dieta</button></div>`;return}
   if(PDs.step==="ocr"){el.innerHTML=`${top}<div class="rbody" style="display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center"><h1 style="font-size:28px">Sto leggendo</h1><p class="sub" id="pdprog">Preparo la lettura…</p><div class="pbar" style="height:10px"><i id="pdbar" style="width:3%"></i></div><p class="sub" style="font-size:13px">La prima volta scarica il dizionario italiano (circa 10 MB), poi va più veloce. Ci vuole qualche secondo per pagina.</p></div>`;return}
   // revisione
@@ -2321,9 +2330,11 @@ function pdSave(){const P=PDs.P,plan=PDs.plan;if(!plan)return;
   S.diet.spesa=spesaFrom(plan);S.spesa={};S.settings.kcal=avg;save();pdClose();tab="cibo";ciboSeg="menu";menuDay=wd(todayKey());render();window.scrollTo(0,0);haptic("success");toast("Dieta della nutrizionista pronta")}
 document.addEventListener("change",async ev=>{const t=ev.target;
   if(t.dataset&&t.dataset.pdrip!=null){PDs.ripeti=t.checked;const y=$("#pd .rbody").scrollTop;pdDraw();$("#pd .rbody").scrollTop=y;return}
-  if(t.dataset&&t.dataset.pdfile!=null){const files=[...(t.files||[])];if(!files.length)return;PDs.n=files.length;PDs.step="ocr";pdDraw();
-    try{const txt=await pdOcr(files);PDs.text=txt;PDs.step="review";pdDraw()}
-    catch(e){PDs.step="start";pdDraw();toast(/rete/.test(e.message)?"Serve internet per la prima lettura":"Non riesco a leggere la foto: prova a incollare il testo")}}});
+  if(t.dataset&&t.dataset.pdfile!=null){const files=[...(t.files||[])];t.value="";if(!files.length)return;
+    files.forEach(f=>PDs.files.push({f,u:URL.createObjectURL(f)}));PDs.step="pages";pdDraw();const b=$("#pd .rbody");if(b)b.scrollTop=b.scrollHeight}});
+async function pdRun(){const files=PDs.files.map(x=>x.f);if(!files.length)return;PDs.n=files.length;PDs.step="ocr";pdDraw();
+  try{const txt=await pdOcr(files);PDs.text=txt;PDs.step="review";pdDraw()}
+  catch(e){PDs.step="pages";pdDraw();toast(/rete/.test(e.message)?"Serve internet per la prima lettura":"Non riesco a leggere la foto: prova a incollare il testo")}}
 
 /* =============== RICETTARIO =============== */
 let rxQT=null;
@@ -3031,6 +3042,8 @@ document.addEventListener("click",async ev=>{
     case "pdread":PDs.text=$("#pdtxt").value;if(!PDs.text.trim()){toast("Incolla prima il testo della dieta");break}PDs.step="review";pdDraw();$("#pd .rbody").scrollTop=0;break;
     case "pdreread":PDs.text=$("#pdtxt").value;pdDraw();$("#pd .rbody").scrollTop=0;toast("Riletta");break;
     case "pdsave":pdSave();break;
+    case "pdocr":pdRun();break;
+    case "pdrm":{const i=+b.dataset.i,x=PDs.files.splice(i,1)[0];try{URL.revokeObjectURL(x.u)}catch(e){}if(!PDs.files.length)PDs.step="start";pdDraw();break}
     case "pdgen":if(S.dietGen){S.diet=S.dietGen;S.dietGen=null;S.spesa={};S.settings.kcal=S.diet.calc.kcal;save();render();toast("Di nuovo il menu di Forma")}else startDiet();break;
     case "bodyadd":bodyModal();break;
     case "bodysave":bodySave();break;
