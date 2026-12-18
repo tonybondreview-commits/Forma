@@ -536,6 +536,13 @@ nav button.on{background:var(--lg-sub);box-shadow:inset 0 1px 0 rgba(255,255,255
 .cbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 10px}.cbig>div{display:flex;flex-direction:column}.cbig b{font:800 34px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}.cbig b small{font-size:18px;color:var(--mute)}.cbig span{font-size:13px;color:var(--mute)}
 .cbar{position:relative;height:12px;border-radius:6px;background:color-mix(in srgb,var(--g) 55%,transparent);overflow:visible}.cbar i{display:block;height:100%;border-radius:6px 0 0 6px;background:var(--o)}.cbar em{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;background:var(--ink)}
 .r6.comp{margin-top:14px}.r6.comp b{font-size:20px}
+
+/* Niente contorni luminosi: solo vetro pulito con un'ombra morbida */
+.card::after,.icon::after,#modal .box::after,.htiles>div::after,.days7::after,.fchip::after,.sumg div::after,.streaks div::after,.stats div::after,.seg::after,.seg3::after,.days button::after,.motiv::after,.dietcard::after,.wopick::after,.wofoto::after,.rtipi button::after,.rchip::after,.rround::after,.rlayers button::after,.rtarget::after,.opt::after,nav::after,.btn::after,.soft::after,#toast::after,#runpill::after,.wohero::after,.rfase::after{content:none!important;display:none!important}
+.card,.icon,#modal .box,.htiles>div,.days7,.fchip,.sumg div,.streaks div,.stats div,.seg,.seg3,.days button,.motiv,.dietcard,.wopick,.wofoto,.rtipi button,.rchip,.rround,.rlayers button,.rtarget,.opt,
+.soft:not(.card .soft):not(#modal .soft),.chip:not(.card .chip),nav,#toast,#runpill,.wohero,.rfase,.rfase.c,.card,.days7,.seg,.seg3,.motiv,.dietcard,#modal .box{box-shadow:0 6px 18px rgba(0,0,0,.10)!important}
+.btn,.btn.pink,.soft,.chip,.card .soft,#modal .soft,.card .chip,.card .opt,.card .fchip,input,textarea,select,.mini3>div,.seg3 button.on,.seg button.on,nav button.on,.whplay{box-shadow:none!important}
+.pdpage img{box-shadow:0 6px 16px rgba(0,0,0,.12)!important}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -783,7 +790,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt0=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("it-IT",{useGrouping:"always"});
-const WEB_VER="2026.12.18-3";
+const WEB_VER="2026.12.18-4";
 const VER_URL="https://tonybondreview-commits.github.io/Forma/version.json";
 const IPA_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.ipa";
 const APK_URL="https://github.com/tonybondreview-commits/Forma/releases/download/ultima/Forma.apk";
